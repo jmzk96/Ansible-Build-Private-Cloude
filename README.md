@@ -24,7 +24,6 @@
 - [7. Further Information](#7-further-information)
 	- [7.1 Setup a Kerberos](#71-setup-a-kerberos)
 	- [7.2 Test a role](#72-test-a-role)
-	- [7.3 Documentation](#73-documentation)
 	- [7.4 Export Cluster Template](#74-export-cluster-template)
 
 
@@ -188,9 +187,6 @@ $ cd ~
 $ cd cloudera-local/ansible/cloudera
 $ ansible-playbook -i inventories/singlenode.yml test-role.yml
 ```
-## 7.3 Documentation
-
-The more detailed documentation for this project can be found under the doku/ folder.
 
 
 
