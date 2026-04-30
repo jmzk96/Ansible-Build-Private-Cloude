@@ -1,0 +1,28 @@
+# copy training project to edge node
+---
+- name: Get {{ archiveName }} from {{ bigdata_utility_host }}
+  get_url:
+    url: "http://{{ bigdata_utility_host }}/{{ pathToArchive }}/{{ archiveName }}.tar.gz"
+    dest: "/tmp/{{ archiveName }}.tar.gz"
+    mode: '0440'
+    force: yes
+
+- name: Recursively remove directory {{ archiveName }} if exists
+  file:
+    path: "/home/{{ ansible_user }}/{{ archiveName }}"
+    state: absent
+
+- name: Unpack training project to /home/{{ ansible_user }}/{{ archiveName }}
+  unarchive:
+    src: "/tmp/{{ archiveName }}.tar.gz"
+    dest: "/home/{{ ansible_user }}"
+    creates: "/home/{{ ansible_user }}/{{ archiveName }}"
+    remote_src: yes
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+- name: Delete tar.gz-file
+  file:
+    path: "/tmp/{{ archiveName }}"
+    state: absent
+...

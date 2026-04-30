@@ -1,0 +1,7 @@
+{
+    "items" : [ {
+      "name" : "host_health_suppression_host_agent_parcel_directory_free_space",
+      "value" : "true",
+      "sensitive" : false
+    } ]
+  }

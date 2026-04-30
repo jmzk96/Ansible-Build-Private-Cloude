@@ -1,0 +1,71 @@
+version: "3.9"
+services:
+
+    cassandra01:
+      container_name: {{ dockercontainer[0].name }}
+      image: cassandra:latest
+      build: 
+        context: ./
+      ports:
+        - "7001:7000"
+        - "19042:9042"
+        - "2201:22"
+      hostname: {{ dockercontainer[0].name }}
+      networks:
+        cass_network:
+          ipv4_address: {{ dockercontainer[0].ip }}
+      volumes:
+        - "{{ dockercontainer[0].basepath }}/../:/opt"
+        - "/opt/SHARE:/SHARE"
+        {% if with_systemd %}- "/sys/fs/cgroup:/sys/fs/cgroup:rw"{% endif %}
+      
+      restart: always
+      privileged: true
+
+    cassandra02:
+      container_name: {{ dockercontainer[1].name }}
+      image: cassandra:latest
+      build: 
+        context: ./
+      hostname: {{ dockercontainer[1].name }}
+      ports:
+        - "7002:7000"
+        - "29042:9042"
+        - "2202:22"
+      networks:
+        cass_network:
+          ipv4_address: {{ dockercontainer[1].ip }}
+      volumes:
+        - "{{ dockercontainer[1].basepath }}/..:/opt"
+        - "/opt/SHARE:/SHARE"
+        {% if with_systemd %}- "/sys/fs/cgroup:/sys/fs/cgroup:rw"{% endif %}
+      
+      restart: always
+      privileged: true
+
+    cassandra03:
+      container_name: {{ dockercontainer[2].name }}
+      image: cassandra:latest
+      build: 
+        context: ./
+      hostname: {{ dockercontainer[2].name }}
+      ports:
+        - "7003:7000"
+        - "39042:9042"
+        - "2203:22"
+      networks:
+        cass_network:
+          ipv4_address: {{ dockercontainer[2].ip }}
+      volumes:
+        - "{{ dockercontainer[2].basepath }}/..:/opt"
+        - "/opt/SHARE:/SHARE"
+        {% if with_systemd %}- "/sys/fs/cgroup:/sys/fs/cgroup:rw"{% endif %}
+        
+      restart: always
+      privileged: true
+
+networks:
+  cass_network:
+    ipam:
+      config:
+        - subnet: "172.10.1.0/24"

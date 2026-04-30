@@ -1,0 +1,8 @@
+# This top-level playbook ist used to test roles
+---
+- name: Kerberize CDH Cluster
+  hosts: kdc_node
+  become: yes
+  roles:
+    - role: kerberize-cdh
+...

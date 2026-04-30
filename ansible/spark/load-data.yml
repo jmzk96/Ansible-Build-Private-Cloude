@@ -1,0 +1,103 @@
+---
+
+- name: Load data into the cluster
+  hosts: cloudera_manager_node
+  become: yes
+  become_user: "{{ ansible_user }}"
+  tasks:
+# Load the test data from the repo server
+  - name: Download the test data files from the Repo Node
+    get_url:
+      dest: "/home/{{ ansible_user }}/datasets/{{ item }}"
+      url: "http://{{ bigdata_utility_host }}/spark-local-testdata/{{ item }}"
+      force: no
+      mode: 0755
+    with_items:
+      - StateNames.csv
+      - mpg.csv
+      - msleep.csv
+      - worldcupplayers.json
+      - user.parquet
+  - name: Download the MapReduce files from the Repo Node
+    get_url:
+      dest: "/home/{{ ansible_user }}/MapReduceExample/{{ item }}"
+      url: "http://{{ bigdata_utility_host }}/spark-local-testdata/{{ item }}"
+      force: no
+      mode: 0755
+    with_items:
+      - goethe.txt
+      - WordCount.java
+      - wc.jar
+  
+  # Load data into HDFS for the user exampleuser
+  - name: "Copy files from Linux into HDFS"
+    include_role:
+       name: copy-file-into-hdfs
+    vars:
+      local_file: "{{ item.local_file }}"
+      remote_file: "{{ item.remote_file }}"
+      overwrite: "{{ item.write_flag }}"
+    with_items:
+      - {local_file: "/home/{{ ansible_user }}/datasets/mpg.csv", remote_file: "/user/{{ ansible_user }}/datasets/mpg.csv", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/datasets/msleep.csv", remote_file: "/user/{{ ansible_user }}/datasets/msleep.csv", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/datasets/StateNames.csv", remote_file: "/user/{{ ansible_user }}/datasets/StateNames.csv", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/datasets/worldcupplayers.json", remote_file: "/user/{{ ansible_user }}/datasets/worldcupplayers.json", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/datasets/user.parquet", remote_file: "/user/{{ ansible_user }}/datasets/user.parquet", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/MapReduceExample/goethe.txt", remote_file: "/user/{{ ansible_user }}/MRExample/input/goethe.txt", write_flag: False}
+  
+  - name: "Load data into Hive table msleep (CDH6)"
+    include_role:
+       name: copy-file-into-hdfs
+    vars:
+      local_file: "/home/{{ ansible_user }}/datasets/msleep.csv"
+      remote_file: "/user/hive/warehouse/msleep/msleep.csv"
+      overwrite: False
+    when: "cdh_major_version == 6"
+
+  - name: "Load data into Hive table msleep (CDH7)"
+    include_role:
+       name: copy-file-into-hdfs
+    vars:
+      local_file: "/home/{{ ansible_user }}/datasets/msleep.csv"
+      remote_file: "/warehouse/tablespace/managed/hive/msleep/msleep.csv"
+      overwrite: False
+    when: "cdh_major_version == 7"
+
+  # Load data into the HBase table msleep
+  - name: "Load data into the HBase table msleep in the namespace default"
+    shell: "hbase org.apache.hadoop.hbase.mapreduce.ImportTsv -Dimporttsv.separator=',' -Dimporttsv.columns='HBASE_ROW_KEY,genus,vore,order,conservation,sleep_total,sleep_rem,sleep_cycle,awake,brainwt,bodywt' 'default:msleep' /user/{{ ansible_user }}/datasets/msleep.csv"
+    args:
+      executable: /bin/bash
+
+  # Load data into the mysql tables
+  - block:
+    - name: "Delete all data inside the mysql tables"
+      shell: "mysql -u root -proot -D {{ item.database }} -e \"TRUNCATE TABLE {{ item.table }};\""
+      args:
+        executable: /bin/bash
+      with_items:
+        - {database: "sparklocal", table: "mpg"}
+        - {database: "sparklocal", table: "msleep"}
+
+    - name: "Load data into the mysql tables"
+      shell: "mysql -u root -proot -D {{ item.database }} -e \"LOAD DATA LOCAL INFILE '{{ item.local_file }}' INTO TABLE {{ item.table }} FIELDS TERMINATED BY ',' LINES TERMINATED BY '\n';\""
+      args:
+        executable: /bin/bash
+      with_items:
+        - {database: "sparklocal", local_file: "/home/{{ ansible_user }}/datasets/mpg.csv", table: "mpg"}
+        - {database: "sparklocal", local_file: "/home/{{ ansible_user }}/datasets/msleep.csv", table: "msleep"}
+
+#  - name: Doing a git clone of the local exercise into the home folder of the user exampleuser
+#    git:
+#      clone: yes
+#      dest: /home/{{ ansible_user }}/cloudera-local-spark
+#      repo: "https://gitlab.exampleuser.de/gitlab/bigdata/cloudera-local-spark.git"
+
+  - name: "Fetch and unpacking the exercises of the Spark local from {{ bigdata_utility_host }}"
+    include_role:
+      name: get-exercises
+    vars:
+      archiveName: "cloudera-local-spark-master.tar.gz"
+      pathToArchive: "bigdata-locale"
+
+...

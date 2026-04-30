@@ -1,0 +1,14 @@
+#playbook for hadoop administration local specific setup
+---
+- name: Deploy cluster to stage 3 
+  import_playbook: ../cloudera/cloudera-cluster.yml
+
+- name: local {{ local }} specific setup
+  import_playbook: ../hadoop-admin-local/setup-hadoop-admin-local.yml
+
+- name: local {{ local }} specific setup
+  import_playbook: ../hadoop-admin-local/prepare-linux.yml
+
+- name: local {{ local }} specific setup
+  import_playbook: ../hadoop-admin-local/prepare-hadoop-environment.yml
+...

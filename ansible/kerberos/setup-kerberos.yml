@@ -1,0 +1,9 @@
+# This top-level playbook ist used to test roles
+---
+- name: Setup Kerberos
+  hosts: kdc_node
+  become: yes
+  roles:
+    - role: kerberos
+    - role: kerberos-principals
+...

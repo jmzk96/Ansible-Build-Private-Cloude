@@ -1,0 +1,8 @@
+# This top-level playbook ist used to test roles
+---
+- name: test ntp role
+  hosts: cluster_nodes
+  become: yes
+  roles:
+    - role: ntp
+...

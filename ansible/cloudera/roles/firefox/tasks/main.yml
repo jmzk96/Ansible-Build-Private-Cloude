@@ -1,0 +1,13 @@
+# Role for firefox setup
+---
+- name: set no_proxy to exampleuser.de
+  blockinfile:
+    path: /home/exampleuser/.mozilla/firefox/oxh5fbhl.default-default/prefs.js
+    state: present
+    create: yes
+    insertafter: EOF
+    block: |
+      user_pref("network.proxy.no_proxies_on", "{{ groups.cloudera_manager_node | flatten | regex_replace('^[^.]*.','') | regex_replace('[^a-z]*$') }}");
+      user_pref("browser.startup.homepage", "http://{{ groups['cloudera_manager_node'][0] }}:7180 ");
+...
+

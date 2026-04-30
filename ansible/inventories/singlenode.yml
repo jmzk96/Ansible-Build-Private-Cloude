@@ -1,0 +1,38 @@
+# inventory for single node cluster setup
+# ansible_node -> node on which the ansible script is being executed
+# cloudera_manager_node -> cloudera-manager host 
+# database_node -> mariadb host
+# cloudera_node -> hosts for multinode cluster setup
+# cluster_nodes: group containing all nodes existent within the cluster
+# except from the ansible_node (used for grouping in playbooks)
+
+all:
+  children:
+    cluster_nodes:
+      children:
+        cloudera_manager_node:
+          hosts:
+            <cluster_node_fqdn>:
+              ansible_host: <ip_address>
+              ansible_user: <insert ansible_user here>
+        database_node:
+          hosts:
+            <database_node_fqdn>:
+          vars:
+            mariadb_conf_baseurl_os7: http://yum.mariadb.org/10.3.7/centos7-amd64
+            mariadb_conf_gpgkey: https://yum.mariadb.org/RPM-GPG-KEY-MariaDB
+            sql_dir: /mariadb_sql
+        cloudera_node:
+          hosts:
+            <cluster_node_fqdn>:
+              ansible_host: <ip_address>
+              ansible_user: <insert ansible_user here>
+  vars:
+    cdh_major_version: <cdh_major_version>
+    cdh_full_version: <cdh_full_version>
+    cm_major_version: <cm_major_version>
+    cm_full_version: <cm_full_version>
+    parcel_filename: <parcel_filename>
+    cluster_template: singlenode_template.json
+    proxy_required: true
+    local: <local>

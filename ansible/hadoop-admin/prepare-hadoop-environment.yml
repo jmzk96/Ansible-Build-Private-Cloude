@@ -1,0 +1,82 @@
+---
+#Prepare Unix-environment-------------------------------------------------
+- name: Change Default Shell of hdfs-User (required for the hdfs balancer-exercise)
+  hosts: cluster_nodes
+  become: yes
+  tasks:
+  - name: Change Default Shell of hdfs-User
+    user:
+      name: hdfs
+      shell: /bin/bash
+
+#Prepare Hadoop-environment------------------------------------------------
+- name: Prepare everything in HDFS for the user exampleuser
+  hosts: cloudera_manager_node
+  become: yes
+  tasks:
+  - name: Create the home directory for the user exampleuser 
+    include_role:
+      name: ../spark-local/roles/create-hdfs-directory
+    vars:
+      path: "/user/{{ ansible_user }}"
+      user: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      permission: 755
+
+  - name: Create the directory for the test data
+    include_role:
+      name: ../spark-local/roles/create-hdfs-directory
+    vars:
+      path: "/user/{{ ansible_user }}/datasets"
+      user: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      permission: 755
+
+- name: "Prepare everything in HBase"
+  hosts: cloudera_manager_node
+  tasks:
+  - name: "Create the required HBase table if it does not exist"
+    include_role:
+      name: ../spark-local/roles/create-hbase-table
+    vars:
+      db: "default"
+      table: "msleep"
+      ddl: "create 'msleep','name','genus','vore','order','conservation','sleep_total','sleep_rem','sleep_cycle','awake','brainwt','bodywt'"
+
+- name: Prepare everything in Hive
+  hosts: cloudera_manager_node
+  become: yes
+  tasks:
+  - name: Create the Hive database
+    include_role:
+      name: ../spark-local/roles/create-hive-database
+    vars:
+      name: default
+
+  - name: Create the Hive table
+    include_role:
+      name: ../spark-local/roles/create-hive-table
+    vars:
+      name: msleep
+      ddl: "CREATE TABLE msleep (name string, genus string, vore string, ord string, conservation string, sleep_total double, sleep_rem double, sleep_cycle double, awake double, brainwt double, bodywt double) row format delimited fields terminated by ',' tblproperties ('skip.header.line.count'='1');"
+
+# Load data into HDFS for the user exampleuser---------------------------------------
+- name: Load data into the cluster
+  hosts: cloudera_manager_node
+  become: yes
+  become_user: "{{ ansible_user }}"
+  tasks:
+  - name: "Copy files from Linux into HDFS"
+    include_role:
+       name: ../spark-local/roles/copy-file-into-hdfs
+    vars:
+      local_file: "{{ item.local_file }}"
+      remote_file: "{{ item.remote_file }}"
+      overwrite: "{{ item.write_flag }}"
+    with_items:
+      - {local_file: "/home/{{ ansible_user }}/datasets/mpg.csv", remote_file: "/user/{{ ansible_user }}/datasets/mpg.csv", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/datasets/msleep.csv", remote_file: "/user/{{ ansible_user }}/datasets/msleep.csv", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/datasets/StateNames.csv", remote_file: "/user/{{ ansible_user }}/datasets/StateNames.csv", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/datasets/worldcupplayers.json", remote_file: "/user/{{ ansible_user }}/datasets/worldcupplayers.json", write_flag: False}
+      - {local_file: "/home/{{ ansible_user }}/datasets/user.parquet", remote_file: "/user/{{ ansible_user }}/datasets/user.parquet", write_flag: False}
+...

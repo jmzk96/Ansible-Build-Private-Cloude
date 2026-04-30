@@ -1,0 +1,131 @@
+- name: create infrastructure for docker
+  block: 
+    - name: create directories for docker
+      ansible.builtin.file:
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        path: /opt/docker/scripts
+        state: directory
+        mode: '0755'
+
+    - name: get container scripts
+      ansible.builtin.copy:
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        src: "scripts/"
+        dest: "/opt/docker/scripts/"
+        directory_mode: yes
+
+    - name: generate files for Docker from Template
+      ansible.builtin.template:
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        src: "{{ item.src }}.j2"
+        dest: "{{ item.dest }}"
+        mode: 0644
+      loop: 
+        - { src: Dockerfile, dest: /opt/docker/Dockerfile }
+        - { src: docker-compose.yml, dest: /opt/docker/docker-compose.yml }
+        - { src: start_cassandra.sh, dest: /opt/docker/scripts/start_cassandra.sh }
+
+
+- name: install and configure Docker
+  block:
+    - name: download docker
+      ansible.builtin.yum_repository:
+        name: docker-ce
+        baseurl: https://download.docker.com/linux/centos/$releasever/$basearch/stable
+        enabled: true
+        gpgcheck: true
+        gpgkey: https://download.docker.com/linux/centos/gpg
+        description: docker repo
+    
+    - name: Creating list variable for docker versions 
+      ansible.builtin.set_fact:
+        packages: "{% set packages1 = [] %}{% for entry in docker_version %}{{ packages1.append(entry.name + '-' + entry.version) }}{% endfor %}{{ packages1 }}"
+    
+    - name: install docker
+      ansible.builtin.yum:
+        allow_downgrade: true
+        name: "{{ item }}"
+      with_items: 
+        - "{{ packages }}"
+
+    - name: add Proxy to docker.service
+      ansible.builtin.lineinfile:
+        path: /usr/lib/systemd/system/docker.service
+        insertafter: '^\[Service\]'
+        regex: "{{ item }}" 
+        line: "{{ item }}"
+      loop:
+        - "Environment=\"HTTP_PROXY={{ http_proxy }}\""
+        - "Environment=\"HTTPS_PROXY={{ http_proxy }}\""
+      notify: restart_docker
+    
+    - name: install versionlock for docker-packages
+      ansible.builtin.command: 
+        cmd: dnf -y install dnf-plugin-versionlock
+      register: install_versionlock
+      failed_when: install_versionlock.rc != 0
+      changed_when: "'Nothing to do.' not in install_versionlock.stdout"
+    
+    - name: add versionlock for docker-packages
+      ansible.builtin.lineinfile:
+        path: /etc/dnf/plugins/versionlock.list
+        state: present
+        regexp: "{{ item | regex_replace('^.*-(.*)$', 'a\\1') }}.*"
+        line: "{{ item }}.*"
+      with_items: 
+        - "{{ packages }}"
+
+- name: flush handlers
+  meta: flush_handlers
+
+- name: start container with docker-compose.yml 
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: /opt/docker
+  register: compose_command
+  changed_when: ("Started" in compose_command.stderr)
+  failed_when: (not ("Running" in compose_command.stderr or "Started" in compose_command.stderr))
+
+- name: set volume permissions for container
+  ansible.builtin.shell:
+    cmd: docker exec -it {{ item.name }} bash -c "chown -R cassandra:cassandra /opt /SHARE"
+  register: docker_exec_command
+  until: "docker_exec_command is not failed"
+  retries: 3
+  delay: 10
+  changed_when: false
+  with_items:
+    - "{{ dockercontainer }}"
+
+- name: restart cassandra service
+  ansible.builtin.shell:
+    cmd: docker exec -it {{ item.name }} bash -c "systemctl restart cassandra"
+  register: docker_exec_command
+  until: "docker_exec_command is not failed"
+  retries: 3
+  delay: 10
+  changed_when: false
+  with_items:
+    - "{{ dockercontainer }}"
+  when: with_systemd
+
+
+- name: restart docker container if not systemd
+  ansible.builtin.shell:
+    cmd: docker compose restart
+    chdir: /opt/docker
+  changed_when: false
+  with_items:
+    - "{{ dockercontainer }}"
+  when: not with_systemd
+
+- name: set up cassandra exercice enviroment 
+  ansible.builtin.command:
+    cmd: docker exec {{ dockercontainer[0].name }} bash -c "sudo su -c \"/opt/cassandra/CURRENT/bin/cqlsh {{ dockercontainer[0].ip }} -f /SHARE/skripte/Vorbereitung_local.cql\" cassandra"
+  register: docker_exec_command
+  until: "docker_exec_command is not failed"
+  retries: 12
+  delay: 10

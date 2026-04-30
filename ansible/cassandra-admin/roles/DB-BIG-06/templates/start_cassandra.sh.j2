@@ -1,0 +1,20 @@
+#!/bin/bash
+
+#start SSH Server Daemon
+/usr/sbin/sshd
+
+##Put nologin away to let the user login via SSH
+if [[ -f /run/nologin ]]
+then
+        mv /run/nologin /tmp
+fi
+
+## if the Cassandra Bin Path exists, start cassandra with user cassandra
+if [ -d /opt/cassandra/CURRENT/bin ]
+then
+        sudo /bin/su -c  "/opt/cassandra/CURRENT/bin/cassandra > /tmp/cassandra.log" - cassandra
+fi
+
+## let the container keep running
+while true; do sleep 5; done
+;;

@@ -1,0 +1,58 @@
+
+- name: install kerberos server and workstation
+  yum:
+    name: 
+      - krb5-server
+      - krb5-workstation
+      - krb5-libs
+    state: installed
+
+- name: configure kdc.conf
+  template:
+    src: "roles/kerberos/templates/kdc.conf"
+    dest: "/var/kerberos/krb5kdc/kdc.conf"
+    mode: '0600'
+    owner: root
+    group: root
+    backup: yes
+
+- name: configure kadm5.acl
+  template:
+    src: "roles/kerberos/templates/kadm5.acl"
+    dest: "/var/kerberos/krb5kdc/kadm5.acl"
+    mode: '0600'
+    owner: root
+    group: root
+    backup: yes
+
+- name: configure krb5.conf
+  template:
+    src: "roles/kerberos/templates/krb5.conf"
+    dest: "/etc/krb5.conf"
+    mode: '0644'
+    owner: root
+    group: root
+    backup: yes
+
+- name: Create the initial kerberos database
+  shell: echo -e "{{ kdc_master_db_pwd }}\n{{ kdc_master_db_pwd }}" | kdb5_util create -r {{ kdc_realm }} -s
+  args:
+    chdir: /var/kerberos/krb5kdc/
+    creates: principal
+
+- name: Enable and start krb5kdc
+  service:
+    name: krb5kdc
+    state: restarted
+    enabled: yes
+
+- name: Enable and start kadmin
+  service:
+    name: kadmin
+    state: restarted
+    enabled: yes
+
+- name: Make kadmin.log world writable
+  file:
+    path: /var/log/kadmind.log
+    mode: '0666'

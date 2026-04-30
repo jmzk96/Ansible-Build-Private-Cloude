@@ -1,0 +1,35 @@
+# Common Roles used by all training environments
+# This top-level Playbook executes all roles which are 
+# associated with the common setup of the cluster nodes.
+---
+- name: execute common roles
+  hosts: cluster_nodes
+  become: yes
+  roles:
+    - role: proxy
+      when: proxy_required | bool
+    - role: common
+    - role: ntp
+    - role: java
+    - role: limits
+    - role: user
+    - role: anaconda
+
+- name: execute mariadb role
+  hosts: database_node
+  become: yes
+  roles:
+    - mariadb
+
+- name: execute maven role
+  hosts: cloudera_manager_node
+  become: yes
+  roles:
+    - role: maven
+
+- name: execute firefox setup
+  hosts: cloudera_manager_node
+  become: yes
+  roles:
+    - role: firefox
+...

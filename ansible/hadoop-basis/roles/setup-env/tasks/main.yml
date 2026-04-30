@@ -1,0 +1,9 @@
+---
+- name: setup training project {{ archiveName }}
+  shell: "bin/setup.sh > /tmp/hadoop-grundlagen-local-setup.log 2>&1"
+  args:
+    chdir: "/home/{{ ansible_user }}/{{ archiveName }}"
+  become: yes
+  become_user: "{{ ansible_user }}"
+...
+

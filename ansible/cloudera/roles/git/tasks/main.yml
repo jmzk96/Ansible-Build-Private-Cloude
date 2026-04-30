@@ -1,0 +1,9 @@
+# setup git
+- name: install git
+  yum:
+    name: "git"
+    state: latest
+- name: configure git push default
+  shell: "git config --system push.default simple"
+- name: configure git crlf conversion
+  shell: "git config --system core.autocrlf false"

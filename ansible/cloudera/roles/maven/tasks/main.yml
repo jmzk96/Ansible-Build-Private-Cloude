@@ -1,0 +1,15 @@
+#This role downloads and configures Maven.
+---
+- name: install Maven
+  yum:
+    name: "maven"
+
+- name: copy maven settings.xml to /etc/maven/
+  template:
+    src: roles/maven/templates/settings.xml.j2
+    dest: /etc/maven/settings.xml
+    mode: 0644
+    owner: root
+    group: root
+    backup: true
+...

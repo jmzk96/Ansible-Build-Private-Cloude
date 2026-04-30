@@ -1,0 +1,164 @@
+{
+  "type": "MGMT",
+  "roles": [
+    {
+      "type": "SERVICEMONITOR",
+      "hostRef": {
+        "hostId": "{{ request_hosts['json']['items'][0]['hostId'] }}"
+      },
+      "config": {
+        "items": [
+          {
+            "name": "role_config_suppression_firehose_service_monitor_heap_role_validator",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_config_suppression_firehose_service_monitor_non_java_memory_role_validator",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_service_monitor_heap_dump_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_service_monitor_log_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_service_monitor_storage_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          }
+        ]
+      }
+    },
+    {
+      "type": "HOSTMONITOR",
+      "hostRef": {
+        "hostId": "{{ request_hosts['json']['items'][0]['hostId'] }}"
+      },
+      "config": {
+        "items": [
+          {
+            "name": "role_health_suppression_host_monitor_heap_dump_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_host_monitor_log_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_host_monitor_storage_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          }
+        ]
+      }
+    },
+    {
+      "type": "EVENTSERVER",
+      "hostRef": {
+        "hostId": "{{ request_hosts['json']['items'][0]['hostId'] }}"
+      },
+      "config": {
+        "items": [
+          {
+            "name": "role_health_suppression_event_server_heap_dump_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_event_server_index_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_event_server_log_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          }
+        ]
+      }
+    },
+    {
+      "type": "ALERTPUBLISHER",
+      "hostRef": {
+        "hostId": "{{ request_hosts['json']['items'][0]['hostId'] }}"
+      },
+      "config": {
+        "items": [
+          {
+            "name": "role_health_suppression_alert_publisher_heap_dump_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_alert_publisher_log_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          }
+        ]
+      }
+    },
+    {
+      "type": "ACTIVITYMONITOR",
+      "hostRef": {
+        "hostId": "{{ request_hosts['json']['items'][0]['hostId'] }}"
+      },
+      "config": {
+        "items": [
+          {
+            "name": "role_health_suppression_activity_monitor_heap_dump_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          },
+          {
+            "name": "role_health_suppression_activity_monitor_log_directory_free_space",
+            "value": "true",
+            "sensitive": false
+          }
+        ]
+      },
+      "roleConfigGroupRef": {
+        "roleConfigGroupName": "mgmt-ACTIVITYMONITOR-BASE"
+      }
+    }
+  ],
+  "roleConfigGroups": [
+    {
+      "name": "mgmt-ACTIVITYMONITOR-BASE",
+      "roleType": "ACTIVITYMONITOR",
+      "base": true,
+      "config": {
+        "items": [
+          {
+            "name": "firehose_database_host",
+            "value": "{{ groups['cloudera_manager_node'][0] }}",
+            "sensitive": false
+          },
+          {
+            "name": "firehose_database_name",
+            "value": "amon",
+            "sensitive": false
+          },
+          {
+            "name": "firehose_database_password",
+            "value": "{{ amon_database_password }}",
+            "sensitive": true
+          },
+          {
+            "name": "firehose_database_user",
+            "value": "amon",
+            "sensitive": false
+          }
+        ]
+      }
+    }
+  ]
+}

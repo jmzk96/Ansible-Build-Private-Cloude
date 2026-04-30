@@ -1,0 +1,16 @@
+
+- name: Create NoSQL base data directory {{ bigdata_base_data_dir }}
+  file:
+    path: "{{ bigdata_base_data_dir }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+- name: Create NoSQL base log directory {{ bigdata_base_log_dir }}
+  file:
+    path: "{{ bigdata_base_log_dir }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"

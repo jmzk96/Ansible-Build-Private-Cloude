@@ -1,0 +1,35 @@
+---
+
+- name: export Proxy for dnf 
+  ansible.builtin.raw: grep -xF 'proxy={{ http_proxy }}' /etc/dnf/dnf.conf || echo 'proxy={{ http_proxy }}' >> /etc/dnf/dnf.conf 
+  register: dnf_proxy
+  changed_when: 'dnf_proxy.stdout == ""' 
+  failed_when: 'http_proxy not in dnf_proxy.stdout and dnf_proxy.stdout != ""'
+
+- name: install python
+  ansible.builtin.raw: dnf install -y "{{ python_package }}"
+  register: check_python
+  changed_when: '"is already installed" not in check_python.stdout'
+  failed_when: 'check_python.rc != 0 and "is already installed" not in check_python.stdout'
+
+- name: Set HTTP_Proxy
+  ansible.builtin.lineinfile:
+    dest: /etc/environment
+    state: present
+    regexp: "HTTP_PROXY="
+    line: "export HTTP_PROXY={{ http_proxy }}"
+
+- name: Set HTTPS_Proxy  
+  ansible.builtin.lineinfile:
+    dest: /etc/environment
+    state: present
+    regexp: "HTTPS_PROXY="
+    line: "HTTPS_PROXY={{ https_proxy }}"
+
+- name: set timezone
+  ansible.builtin.file:
+    src: "/usr/share/zoneinfo/{{ time_zone }}"
+    dest: /etc/localtime
+    owner: root
+    group: root
+    state: link

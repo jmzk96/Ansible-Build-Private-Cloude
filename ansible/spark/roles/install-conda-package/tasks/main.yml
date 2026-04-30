@@ -1,0 +1,14 @@
+###
+# The following playbook requires the following two variables:
+# conda_package: defines, which conda package should be downloaded if not existing
+# channel (otional): defines the channel for the download. If not required it can be left empty.
+###
+---
+- name: "Check if the dedicated conda package {{ conda_package }} alread exists"
+  shell: "source {{ anaconda_home }}/bin/activate && conda list | grep {{ conda_package }}"
+  register: installed
+  failed_when: installed.rc>1
+  
+- name: "Install the dedicated conda package {{ conda_package }}"
+  shell: "source {{ anaconda_home }}/bin/activate && conda install -y {% if channel|length > 0 %}-c {{ channel }}{% endif %} {{ conda_package }}"
+  when: installed.rc==1

@@ -1,0 +1,23 @@
+---
+# this playbook is for setting up KDE plasma desktop and setting graphical.target for dev node 
+
+- name: Install KDE
+  yum:
+    name: ["@KDE", "xrdp"]
+    state: present
+  ignore_errors: yes
+- name: Set default graphical.target
+  shell: "/usr/bin/systemctl set-default graphical.target"
+  changed_when: false
+- name: In xrdp config set FuseMountName to .thinclient_drive to hide it
+  lineinfile:
+    path: /etc/xrdp/sesman.ini
+    state: present
+    regexp: "^FuseMountName"
+    line: "FuseMountName=.thinclient_drives"
+- name: enable and start xrdp
+  service:
+    name: xrdp
+    state: started
+    enabled: yes
+...

@@ -1,0 +1,5 @@
+#playbook for cassandra local specific setup
+---
+- name: deploy {{ local }} specific setup
+  import_playbook: ../cassandra-admin-local/setup-cassandra-admin-local.yml
+...

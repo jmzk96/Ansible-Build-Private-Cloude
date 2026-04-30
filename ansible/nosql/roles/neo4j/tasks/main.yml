@@ -1,0 +1,89 @@
+
+- name: add neo4j yum repo
+  yum_repository:
+    name: neo4j
+    description: Neo4j RPM Repository
+    baseurl: "{{ neo4j_url }}"
+    gpgkey: "{{ neo4j_gpgkey }}"
+    enabled: yes
+    gpgcheck: yes
+
+- name: install neo4j
+  yum:
+    name: 
+      - cypher-shell-4.1.1
+      - neo4j-4.1.0
+    state: installed
+
+# Override file contains environment 
+# setting to make sure, JVM 11 ist used to start Neo4J
+
+- name: Create a directory for neo4j service.d override file
+  file:
+    path: "/etc/systemd/system/neo4j.service.d/"
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+
+
+- name: Copy neo4j service.d override
+  copy:
+    src: "roles/neo4j/templates/neo4j.service.d_override.conf"
+    dest: "/etc/systemd/system/neo4j.service.d/"
+    mode: '0644'
+    owner: root
+    group: root
+
+- name: Force systemd to reload configs
+  systemd:
+    daemon_reload: yes
+
+- name: Set Linux PAM soft limit for max number of open file
+  pam_limits:
+    domain: 'neo4j'
+    limit_type: soft
+    limit_item: nofile
+    value: '40000'
+    dest: /etc/security/limits.d/neo4j.conf
+
+- name: Set Linux PAM hard limit for max number of open file
+  pam_limits:
+    domain: 'neo4j'
+    limit_type: hard
+    limit_item: nofile
+    value: '40000'
+    dest: /etc/security/limits.d/neo4j.conf
+
+# Add JVM 11 to command line tool start scripts
+
+- name: Add JVM 11 to neo4j script
+  lineinfile:
+    dest: /usr/bin/neo4j
+    insertafter: "^#!/usr/bin/env bash"
+    line: "export JAVA_CMD=/usr/lib/jvm/jre-11-openjdk/bin/java"
+
+- name: Add JVM 11 to neo4j-admin script
+  lineinfile:
+    dest: /usr/bin/neo4j-admin
+    insertafter: "^#!/usr/bin/env bash"
+    line: "export JAVA_CMD=/usr/lib/jvm/jre-11-openjdk/bin/java"
+
+- name: Add JVM 11 to neo4j-import script
+  lineinfile:
+    dest: /usr/bin/neo4j-import
+    insertafter: "^#!/usr/bin/env bash"
+    line: "export JAVA_CMD=/usr/lib/jvm/jre-11-openjdk/bin/java"
+
+# set initial password for user neo4j
+# default password is neo4j
+
+- name: Set Neo4J default password to 'exampleuser1'
+  shell: "/usr/bin/neo4j-admin set-initial-password exampleuser1"
+
+
+- name: Enable and restart service, if not started
+  service:
+    name: neo4j
+    state: restarted
+    enabled: yes

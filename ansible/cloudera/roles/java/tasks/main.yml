@@ -1,0 +1,27 @@
+#This role downloads the OpenJDK jre and jdk and configures JAVA_HOME.
+---
+- name: install OpenJDK JRE
+  yum:
+    name: "{{ java_jre }}"
+
+- name: install OpenJDK JDK
+  yum:
+    name: "{{ java_jdk }}"
+
+- name: set JAVA_HOME in /etc/profile
+  blockinfile:
+    path: /etc/profile
+    block: |
+      export JAVA_HOME="{{ java_home }}"
+      export PATH=$JAVA_HOME/bin:$PATH
+
+- name: set JAVA_HOME in /etc/bashrc
+  blockinfile:
+    path: /etc/bashrc
+    block: |
+      export JAVA_HOME="{{ java_home }}"
+      export PATH=$JAVA_HOME/bin:$PATH
+
+- name: source bashrc and /etc/profile
+  shell: source /etc/bashrc | source /etc/profile
+...

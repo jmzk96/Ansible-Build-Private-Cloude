@@ -1,0 +1,4 @@
+{
+    "local": "admin",
+    "cluster_template": "multinode5_template.json"
+}

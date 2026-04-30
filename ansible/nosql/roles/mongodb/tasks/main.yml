@@ -1,0 +1,27 @@
+
+- name: add mongo yum repo
+  yum_repository:
+    name: "mongodb-org-{{ mongodb_version }}"
+    description: MongoDB Repository
+    baseurl: "{{ mongodb_baseurl }}"
+    gpgkey: "{{ mongodb_gpgkey }}"
+    gpgcheck: yes
+    enabled: yes
+
+- name: install mongo
+  yum:
+    name: 
+      - mongodb-org
+    state: installed
+
+- name: just force systemd to reread configs
+  systemd:
+    daemon_reload: yes
+
+- name: Enable and restart service, if not started
+  service:
+    name: mongod
+    state: restarted
+    enabled: yes
+
+

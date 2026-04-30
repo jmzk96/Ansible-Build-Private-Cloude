@@ -1,0 +1,40 @@
+#Properties for running the setup.sh script
+#Setup singlenode/multinode
+#setup=multinode
+#
+#Cloudera Cluster Machines
+machine1=<insert cluster node ip here>
+machine1_fqdn=<insert cluster node fqdn here>
+machine2=<insert cluster node ip here>
+machine2_fqdn=<insert cluster node fqdn here>
+machine3=<insert cluster node ip here>
+machine3_fqdn=<insert cluster node fqdn here>
+machine4=<insert cluster node ip here>
+machine4_fqdn=<insert cluster node fqdn here>
+machine5=<insert cluster node ip here>
+machine5_fqdn=<insert cluster node fqdn here>
+
+#Ansible User used for Ansible connection
+ansible_user=exampleuser
+
+#Use Proxies
+proxy_required=true
+
+#cdh_major_version for cdh_cluster
+#cdh_major_version=7 (Version 7 darf eventuell nicht für Schulungen verwendet werden.)   
+cdh_major_version=6
+#
+# deployment_stage={1|2|3}
+# 1: only common roles
+# 2: only cloudera manager
+# 3: only complete cluster
+# deployment_stage=1
+#
+# local={basis|administration|administration_stage3|spark|nosql|ml}
+# basis: Hadoop Grundlagen
+# administration: Hadoop Administration (Stage 2)
+# administration_stage3: Hadoop Administration (Stage 3)
+# spark: Spark Grundlagen
+# nosql: NoSQL Quickstart Webinare
+# ml: Einführung in ML
+local=basis

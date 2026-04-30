@@ -1,0 +1,18 @@
+---
+
+- name: "Check if the Hive table {{ name }} exists"
+  shell: "beeline -u \"jdbc:hive2://{{ groups['cloudera_manager_node'][0] }}:10000\" -e \"describe {{ name }};\""
+  args:
+    executable: /bin/bash
+  become_user: hive
+  failed_when: status.rc>1
+  register: status
+
+- name: "Create the table {{ name }} if it does not exist"
+  shell: "beeline -u \"jdbc:hive2://{{ groups['cloudera_manager_node'][0] }}:10000\" -e \"{{ ddl }}\""
+  args:
+    executable: /bin/bash
+  become_user: hive
+  when: status.rc==1
+
+...

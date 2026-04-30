@@ -1,0 +1,27 @@
+---
+- name: Get the package from {{ bigdata_utility_host }}
+  get_url:
+    url: "http://{{ bigdata_utility_host }}/{{ pathToArchive }}/{{ archiveName }}"
+    dest: "/tmp/{{ archiveName }}"
+    mode: '0440'
+    force: yes
+
+- name: "Recursively remove directory {{ archiveName.split(\".\")[0] }} if exists"
+  file:
+    path: "/home/{{ ansible_user }}/{{ archiveName.split(\".\")[0] }}"
+    state: absent
+
+- name: Unpack training project to /home/{{ ansible_user }}
+  unarchive:
+    src: "/tmp/{{ archiveName }}"
+    dest: "/home/{{ ansible_user }}"
+    remote_src: yes
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+- name: Delete tar.gz-file
+  file:
+    path: "/tmp/{{ archiveName }}"
+    state: absent
+
+...

@@ -1,0 +1,71 @@
+---
+- name: Prepare everything in Linux for the user exampleuser
+  hosts: cloudera_manager_node
+  become: yes
+  become_user: "{{ ansible_user }}"
+  tasks:
+  - name: Create directory data for the test data
+    file:
+      path: "/home/{{ ansible_user }}/MapReduceExample"
+      state: directory
+      mode: 0755
+
+  - name: Create directory MapReduceExample for the test data
+    file:
+      path: "/home/{{ ansible_user }}/datasets"
+      state: directory
+      mode: 0755
+
+  - name: Create datasets directory in the tmp folder
+    file:
+      path: /tmp/datasets
+      state: directory
+      mode: 0777
+
+# Transfer of the exercises to the cluster
+- name: Load data into the cluster
+  hosts: cloudera_manager_node
+  become: yes
+  become_user: "{{ ansible_user }}"
+  tasks:
+  # Load the test data from the repo server
+  - name: Download the test data files from the Repo Node into the OS-filesystem
+    get_url:
+      dest: "/home/{{ ansible_user }}/datasets/{{ item }}"
+      url: "http://{{ bigdata_utility_host }}/spark-local-testdata/{{ item }}"
+      force: no
+      mode: 0755
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+    with_items:
+      - StateNames.csv
+      - mpg.csv
+      - msleep.csv
+      - worldcupplayers.json
+      - user.parquet
+
+  - name: Get the package from {{ bigdata_utility_host }}
+    get_url:
+      url: "http://{{ bigdata_utility_host }}/hadoop-administration-local/hadoop-administration-uebungen.tar.gz"
+      dest: "/tmp/hadoop-administration-uebungen.tar.gz"
+      mode: '0440'
+      force: yes
+
+  - name: Recursively remove directory Uebungen if exists
+    file:
+      path: "/home/{{ ansible_user }}/Uebungen"
+      state: absent
+
+  - name: Unpack training project to /home/{{ ansible_user }}
+    unarchive:
+      src: "/tmp/hadoop-administration-uebungen.tar.gz"
+      dest: "/home/{{ ansible_user }}"
+      remote_src: yes
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+
+  - name: Delete tar.gz-file
+    file:
+      path: "/tmp/hadoop-administration-uebungen.tar.gz"
+      state: absent
+...

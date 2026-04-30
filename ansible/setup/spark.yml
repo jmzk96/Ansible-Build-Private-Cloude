@@ -1,0 +1,20 @@
+#playbook for spark local specific setup
+---
+#- name: execute common roles
+#  import_playbook: ../cloudera/common-roles.yml
+
+#- name: Install Cloudera Manager and Agents
+#  import_playbook: ../cloudera/cloudera-manager.yml
+
+- name: Deploy cluster to stage 3
+  import_playbook: ../cloudera/cloudera-cluster.yml
+
+- name: deploy {{ local }} specific setup
+  import_playbook: ../spark-local/setup-spark-local.yml
+
+- name: deploy {{ local }} specific setup
+  import_playbook: ../spark-local/populate-environment.yml
+
+- name: deploy {{ local }} specific setup
+  import_playbook: ../spark-local/load-data.yml
+...

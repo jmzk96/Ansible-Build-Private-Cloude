@@ -1,0 +1,165 @@
+# This role provides the basic setup for nodes of this cluster.
+# hostname, timezone, firewalld, SELinux, chronyd, python
+---
+- name: install epel-release
+  yum:
+    name: epel-release
+
+- name: disable yum priorities
+  lineinfile:
+    path: /etc/yum/pluginconf.d/priorities.conf
+    state: present
+    regexp: "enabled"
+    line: "enabled = 0"
+
+- name: add cloudera yum repository
+  yum_repository:
+    name: cloudera-manager
+    description: Cloudera Manager
+    baseurl: "{{ cloudera_conf_baseurl }}"
+    gpgkey: "{{ cloudera_conf_gpgkey }}"
+    gpgcheck: yes
+    enabled: yes
+  changed_when: false
+
+- name: update yum metadata
+  shell: "yum clean all && yum makecache"
+  ignore_errors: true
+
+- name: generate /etc/hosts file based on inventory
+  lineinfile:
+    path: /etc/hosts
+    state: present
+    regexp: ".*{{ item }}.*"
+    line: "{{ hostvars[item].ansible_host }} {{ item }} {{ item.split('.')|first }}"
+  with_items: "{{ groups['cluster_nodes'] }}"
+
+- name: set hostname
+  hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: ping pong
+  shell: "ping -4 -c 1 {{ item }}"
+  with_items: "{{ groups['cluster_nodes'] }}"
+  changed_when: false
+
+- name: add hostname to /etc/sysconfig/network
+  lineinfile:
+    path: /etc/sysconfig/network
+    regexp: 'HOSTNAME'
+    line: 'HOSTNAME={{ inventory_hostname }}'
+
+- name: Set timezone
+  timezone:
+    name: "{{ time_zone }}"
+
+- name: save iptables
+  shell: iptables-save > ~/firewall.rules
+  changed_when: false
+
+- name: be sure firewalld is disabled
+  systemd: name=firewalld enabled=no
+
+- name: be sure firewalld is stopped
+  systemd: name=firewalld state=stopped
+  ignore_errors: yes
+
+- name: disable SELinux
+  selinux:
+    policy: targeted
+    state: disabled
+
+- name: distribute message of the day
+  template:
+    src: motd.j2
+    dest: /etc/motd
+
+- name: be more tolerant to network issues with yum
+  command: yum-config-manager --save --setopt=*.skip_if_unavailable=true
+  changed_when: false
+
+- name: install rlwrap
+  yum:
+    name: "rlwrap"
+
+- name: remove preinstalled mariadb packages
+  yum:
+    name: ['mariadb-common-10.1.20', 'mariadb-libs-10.1.20', 'mariadb-config-10.1.20']
+    state: removed
+
+- name: create /usr/share/java directory
+  file:
+    path: /usr/share/java
+    state: directory
+    mode: 0755
+
+- name: install mysql jdbc driver for mariadb
+  unarchive:
+    src: "{{ mysql_jdbc_driver_url }}"
+    dest: /
+    remote_src: yes
+  environment:
+    http_proxy: "{{ http_proxy }}"
+    https_proxy: "{{ https_proxy }}"
+
+- name: copy mysql-connector-java to /usr/share/java
+  copy:
+    src: "{{ mysql_jdbc_driver_src }}"
+    dest: /usr/share/java/mysql-connector-java.jar
+    remote_src: yes
+
+- name: Transparent_hugepages issue block
+  block:
+    - name: Change the defrag and enabled file (path is according to RHEL/CentOS 7.x) to disable transparent hugepages interactively
+      become: yes
+      shell: "{{ item }}"
+      loop: 
+        - echo "never" > /sys/kernel/mm/transparent_hugepage/enabled
+        - echo "never" > /sys/kernel/mm/transparent_hugepage/defrag
+
+    - name: Block for changing the /etc/rc.d/.rc/local file
+      block: 
+        - name: For preventing the transparent_hugepages issue on RHEL/CentOS 7.x, disabling it on every reboot
+          become: yes
+          lineinfile:
+            path: /etc/rc.d/rc.local
+            line: "{{ item }}"
+            state: present
+          loop: 
+            - echo never > /sys/kernel/mm/transparent_hugepage/enabled
+            - echo never > /sys/kernel/mm/transparent_hugepage/defrag
+        - name: Changing the permissions of rc.local file to allow executing it, thus preventing the transparent_hugepages issue
+          file:
+            path: /etc/rc.d/rc.local
+            mode: 0755
+
+    - name: Block for modifying the GRUB configuration, so transparent_hugepage changes persist after reboot
+      block:
+        - name: On RHEL/CentOS 7.x, the GRUB config must be modified to disable transparent hugepages
+          become: yes
+          lineinfile:
+            path: /etc/default/grub
+            line: transparent_hugepage=never
+            state: present
+
+        - name: Run grub2-mkconfig
+          become: yes
+          shell: grub2-mkconfig -o /boot/grub2/grub.cfg
+  when: local == "basis" or local == "administration" or local == "administration_stage3" or local == "spark"
+
+- name: Change the default screen resolution in KDE to Full HD
+  become: yes
+  lineinfile:
+    path: /home/exampleuser/.kde/share/apps/kscreen/75c639e54d6190a271d1ea74a40e9353
+    regexp: '^\[.*'
+    line: [ { "enabled" : true, "id" : "VNC-0", "metadata" : { "name" : "VNC-0" }, "mode" : { "refresh" : 60.0, "size" : { "height" : 1080, "width" : 1920 } }, "pos" : { "x" : 0, "y" : 0 }, "primary" : true, "rotation" : 1 } ] 
+    state: present
+
+- name: add exampleuser.sh to the /etc/profile.d-folder
+  ansible.builtin.copy:
+    src: exampleuser.sh
+    dest: /etc/profile.d/exampleuser.sh
+    owner: root
+    group: root
+    mode: '0644'
+...

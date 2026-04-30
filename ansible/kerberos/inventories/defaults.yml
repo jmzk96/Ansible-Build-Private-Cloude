@@ -1,0 +1,16 @@
+all:
+  vars:
+    kdc_master_db_pwd: exampleuser1
+    kdc_admin_user: admin
+    kdc_admin_pwd: admin1
+    group_list:
+     - { name: staff, gid: 2001 }
+     - { name: engineer, gid: 2002 }
+    user_list:
+     - { name: dilbert, pwd: dilbert1, uid: 2001, groups: "staff, engineer" }
+     - { name: wally, pwd: wally1, uid: 2002, groups: "staff, engineer" }
+     - { name: alice, pwd: alice1, uid: 2003, groups: "staff, engineer" }
+     - { name: boss, pwd: boss1, uid: 2004, groups: "staff" }
+    cdh_user: { name: cloudera-scm, pwd: cloudera-scm1 }
+    cdh_admin: { name: admin, pwd: admin }
+

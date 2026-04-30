@@ -1,0 +1,145 @@
+- name: Tests
+  block: 
+
+    - name: reboot the machine to check cluster starts automaticly 
+      ansible.builtin.reboot:
+        test_command: docker exec {{ dockercontainer[0].name }} bash -c "sudo su -c \"/opt/cassandra/CURRENT/bin/cqlsh {{ dockercontainer[0].ip }} -e \\\"USE system;\\\" \" cassandra"
+        reboot_timeout: 120
+      register: reboot
+      changed_when: false
+      ignore_errors: yes
+
+    - name: check the cluster
+      ansible.builtin.command: 
+        cmd: "docker exec {{ dockercontainer[0].name }} bash -c \"/opt/cassandra/CURRENT/bin/nodetool status\""
+      register: cluster_test
+      failed_when: '"\nUN  172.10.1.101" not in cluster_test.stdout or "\nUN  172.10.1.102" not in cluster_test.stdout or "\nUN  172.10.1.103" in cluster_test.stdout or "\nUJ  172.10.1.102" in cluster_test.stdout'
+      changed_when: false
+      ignore_errors: yes
+      until: "cluster_test is not failed"
+      retries: 6
+      delay: 10
+
+    - name: check testdata
+      ansible.builtin.command: 
+        cmd: docker exec {{ dockercontainer[0].name }} bash -c "sudo su -c \"/opt/cassandra/CURRENT/bin/cqlsh {{ dockercontainer[0].ip }} -e \\\"SELECT * FROM climate.station;\\\" \" cassandra"
+      register: data_test
+      failed_when: '"(0 rows)" in data_test.stdout or data_test.stdout == "" or data_test.stderr != ""'
+      changed_when: false
+      ignore_errors: yes
+
+    - name: get all paths for scripts
+      ansible.builtin.set_fact:
+        exercise_scripts: "{{ exercise_scripts | default([]) + [ item | regex_replace('^.*/cql/(.*.cql).*$', '\\1') ] }}"
+      loop: "{{ lookup('fileglob', 'roles/cassandra/files/cql/*.cql', wantlist=True) | list }}"
+
+    - name: get all paths for data
+      ansible.builtin.set_fact:
+        exercise_data: "{{ exercise_data | default([]) + [ item | regex_replace('^.*/csv/(.*.csv).*$', '\\1') ] }}"
+      loop: "{{ lookup('fileglob', 'roles/cassandra/files/csv/*.csv', wantlist=True) | list }}"
+
+    - name: check exercise scripts 
+      ansible.builtin.command: 
+        cmd: ls /opt/SHARE/skripte 
+      register: exercise_scripts_test
+      failed_when: 'item not in exercise_scripts_test.stdout'
+      changed_when: false
+      ignore_errors: yes
+      loop: "{{ exercise_scripts }}" # get it from cassandra role set fact module    
+
+    - name: check exercise data 
+      ansible.builtin.command: 
+        cmd: ls /opt/SHARE/skripte/data
+      register: exercise_data_test
+      failed_when: 'item not in exercise_data_test.stdout'
+      changed_when: false
+      ignore_errors: yes
+      loop: "{{ exercise_data }}" # get it from cassandra role set fact module    
+  
+  always: 
+
+    - name: create dir for schulung logs 
+      ansible.builtin.file:
+        path: /opt/schulung
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+      when: 'data_test.failed or  exercise_data_test.msg == "One or more items failed" or  exercise_scripts_test.msg == "One or more items failed"  or cluster_test.stderr != "" or reboot.failed'
+
+    - name: log the test result of reboot the cluster
+      ansible.builtin.blockinfile:
+        path: /opt/schulung/ansible-setup_{{ansible_date_time.year}}{{ansible_date_time.month}}22.log
+        block: |
+          -------ERROR-------
+          Error in Test "reboot the cluster".
+          Error was:
+          {% if not reboot %} not rebooted
+          {% endif %}
+          {%if "Timed out waiting for post-reboot test command" in reboot.msg %}Timeout while waiting for docker or cassandra
+          {% endif %}
+        create: yes
+        marker: "<<< reboot the cluster >>>"
+      when: 'reboot.failed'
+
+    - name: log the test result of check the cluster
+      ansible.builtin.blockinfile:
+        path: /opt/schulung/ansible-setup_20221122.log
+        block: |
+          -------ERROR-------
+          Error in Test "check the cluster".
+          Error was:
+          {{ cluster_test.stderr_lines }}
+          Output of cmd "{{ cluster_test.cmd | join(" ") }}" was:
+          {{ data_test.stdout_lines }}
+        create: yes
+        marker: "<<< check the cluster >>>"
+      when: 'cluster_test.failed'
+
+    - name: log the test result of check testdata
+      ansible.builtin.blockinfile:
+        path: /opt/schulung/ansible-setup_20221122.log
+        block: |
+          -------ERROR-------
+          Error in Test: "check testdata"
+          Error was:
+          {{ data_test.stderr }}
+          Output was:
+          {{ data_test.stdout_lines }}
+        create: yes
+        marker: "<<< check testdata >>>"
+      when: 'data_test.failed '
+    
+    - name: log the test result of check exercise scripts 
+      ansible.builtin.blockinfile:
+        path: /opt/schulung/ansible-setup_20221122.log
+        block: |
+          -------ERROR-------
+          Error in Test "check exercise scripts".
+          Error was: 
+          {% for test in exercise_scripts_test.results %} {% if test.failed_when_result %} File "{{ test.item }}" not found.
+          Error was: {{ test.stderr_lines }}
+          Output for the cmd "{{ test.cmd | join(" ") }}" was:
+          {{ test.stdout_lines }} 
+          {% endif %} {% endfor %}
+        create: yes
+        marker: "<<< check exercise scripts >>>"
+      when: 'exercise_scripts_test.msg == "One or more items failed"'
+
+    - name: log the test result of check exercise data 
+      ansible.builtin.blockinfile:
+        path: /opt/schulung/ansible-setup_20221122.log
+        block: |
+          -------ERROR-------
+          Error in Test "check exercise data".
+          Error was: 
+          {% for test in exercise_data_test.results %} {% if test.failed_when_result %} File "{{ test.item }}" not found.
+          Error was: {{ test.stderr_lines }}
+          Output for the cmd "{{ test.cmd | join(" ") }}" was:
+          {{ test.stdout_lines }} 
+          {% endif %} {% endfor %}
+        create: yes
+        marker: "<<< check exercise data >>>"
+      when: 'exercise_data_test.msg == "One or more items failed"'
+
+    
+    

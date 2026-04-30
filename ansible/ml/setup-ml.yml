@@ -1,0 +1,13 @@
+---
+- name: Deploy data, configure, setup and test environment
+  hosts: cloudera_manager_node
+  become: yes
+  roles:
+    - role: deploy-training
+    - role: configure-env
+    - role: setup-env
+    - role: test-env
+  vars:
+    archiveName: ml-einfuehrung
+    pathToArchive: bigdata-locale
+...

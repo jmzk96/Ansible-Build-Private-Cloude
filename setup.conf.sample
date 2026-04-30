@@ -1,0 +1,18 @@
+# List of IP addresses
+#
+# Sample for a single node setup
+# One ip address for each environment / cluster
+# environments / clusters seperated by :
+# ips=192.168.131.248:192.168.131.78:192.168.131.158:192.168.131.5:192.168.131.87
+
+# Sample for a single node setup
+# One block of ip address for each environment / cluster
+# environments / clusters seperated by space :
+# ip addresses within a cluster seperated by ,
+# ips=192.168.131.100,192.168.131.101,192.168.131.102,192.168.131.103,192.168.131.104:192.168.131.110,192.168.131.111,192.168.131.112,192.168.131.113,192.168.131.114
+
+# Name of the training
+local=basis
+
+# Prefix of generated config file names
+conf_prefix=hadoop

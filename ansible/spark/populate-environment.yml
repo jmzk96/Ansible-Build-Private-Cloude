@@ -1,0 +1,115 @@
+---
+- name: Prepare everything in Linux for the user exampleuser
+  hosts: cloudera_manager_node
+  become: yes
+  become_user: "{{ ansible_user }}"
+  tasks:
+  - name: Create directory data for the test data
+    file:
+      path: "/home/{{ ansible_user }}/MapReduceExample"
+      state: directory
+      mode: 0755
+
+  - name: Create directory MapReduceExample for the test data
+    file:
+      path: "/home/{{ ansible_user }}/datasets"
+      state: directory
+      mode: 0755
+
+  - name: Create datasets directory in the tmp folder
+    file:
+      path: /tmp/datasets
+      state: directory
+      mode: 0777
+
+- name: Prepare everything in HDFS for the user exampleuser
+  hosts: cloudera_manager_node
+  become: yes
+  tasks:
+  - name: Create the home directory for the user exampleuser 
+    include_role:
+      name: create-hdfs-directory
+    vars:
+      path: "/user/{{ ansible_user }}"
+      user: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      permission: 755
+
+  - name: Create the directory for the test data
+    include_role:
+      name: create-hdfs-directory
+    vars:
+      path: "/user/{{ ansible_user }}/datasets"
+      user: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      permission: 755
+  
+  - name: Create the directory for the MapReduce example
+    include_role:
+      name: create-hdfs-directory
+    vars:
+      path: "/user/{{ ansible_user }}/MRExample"
+      user: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      permission: 755
+  
+  - name: Create the directory for the input of the MapReduce example
+    include_role:
+      name: create-hdfs-directory
+    vars:
+      path: "/user/{{ ansible_user }}/MRExample/input"
+      user: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      permission: 755
+
+- name: "Prepare everything in HBase"
+  hosts: cloudera_manager_node
+  tasks:
+  - name: "Create the required HBase table if it does not exist"
+    include_role:
+      name: create-hbase-table
+    vars:
+      db: "default"
+      table: "msleep"
+      ddl: "create 'msleep','name','genus','vore','order','conservation','sleep_total','sleep_rem','sleep_cycle','awake','brainwt','bodywt'"
+
+- name: Prepare everything in the MySQL database
+  hosts: database_node
+  tasks:
+  - name: "Create the database sparklocal"
+    mysql_db:
+      name: sparklocal
+      state: present
+      login_user: root
+      login_password: root
+  - name: "Create a table if it does not exist"
+    include_role:
+      name: create-mysql-table
+    vars:
+      db: "{{ item.db }}"
+      table: "{{ item.table }}"
+      ddl: "{{ item.ddl }}"
+    with_items:
+      - { db: "sparklocal", table: "msleep", ddl: "CREATE TABLE msleep (name VARCHAR(50), genus VARCHAR(50), vore VARCHAR(50), ord VARCHAR(50), conservation VARCHAR(20), sleep_total DOUBLE, sleep_rem DOUBLE, sleep_cycle DOUBLE, awake DOUBLE, brainwt DOUBLE, bodywt DOUBLE);" }
+      - { db: "sparklocal", table: "mpg", ddl: "CREATE TABLE mpg (_c0 INT, manufacturer VARCHAR(50), model VARCHAR(50), displ DOUBLE, year INT, cyl INT, trans VARCHAR(100), drv VARCHAR(100), cty INT, hwy INT, fl VARCHAR(100), class VARCHAR(100));" }
+  - name: "Set the necessary grants"
+    shell: "mysql -u root -proot -D sparklocal -e 'GRANT ALL PRIVILEGES ON *.* TO \"root\"@\"{{ groups['cloudera_manager_node'][0] }}\" IDENTIFIED BY \"root\" WITH GRANT OPTION;'"
+
+- name: Prepare everything in Hive
+  hosts: cloudera_manager_node
+  become: yes
+  tasks:
+  - name: Create the Hive database
+    include_role:
+      name: create-hive-database
+    vars:
+      name: default
+
+  - name: Create the Hive table
+    include_role:
+      name: create-hive-table
+    vars:
+      name: msleep
+      ddl: "CREATE TABLE msleep (name string, genus string, vore string, ord string, conservation string, sleep_total double, sleep_rem double, sleep_cycle double, awake double, brainwt double, bodywt double) row format delimited fields terminated by ',' stored as textfile tblproperties ('skip.header.line.count'='1');"
+
+...

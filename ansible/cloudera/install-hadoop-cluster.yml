@@ -1,0 +1,11 @@
+- name: Install Hadoop cluster
+  hosts: cloudera_manager_node
+  become: yes
+  tasks:
+    - name: sort cloudera_node group for correct host order
+      set_fact:
+        cloudera_node_sorted: "{{ groups['cloudera_node'] | sort }}"
+    - name: Execute cloudera-cluster role to install cluster
+      include_role:
+        name: cloudera-cluster
+      when: cluster_exists == False

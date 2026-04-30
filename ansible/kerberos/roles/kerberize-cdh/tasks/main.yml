@@ -1,0 +1,42 @@
+
+# Tasks to kerberize an existing CDH Cluster 
+
+- name: Add cloudera-scm principal to kerberos database
+  shell: echo -e "{{ cdh_user.pwd }}\n{{ cdh_user.pwd }}" | kadmin.local -q "addprinc {{ cdh_user.name }}/admin"
+
+
+- name: request CDH API Version
+  shell: "curl {{ cdh_apiv_prefix }}/version"
+  register: api_response
+
+- name: response 
+  debug:
+    msg: "{{ api_response.stdout }}" 
+
+- name: request CDH API Version unsing uri
+  uri: 
+    url: "{{ cdh_urlv_prefix }}/version"
+    user: "{{ cdh_admin.name }}"
+    password: "{{ cdh_admin.pwd }}"
+    method: GET
+    register: api_response
+
+- name: response 
+  debug:
+    msg: "{{ api_response.stdout }}" 
+
+- name: request import kerberos principal
+  uri: 
+    url: "{{ cdh_url_prefix }}/cm/commands/importKerberosPrincipal"
+    user: "{{ cdh_admin.name }}"
+    password: "{{ cdh_admin.pwd }}"
+    method: POST
+    body: "password={{cdh_user.pwd}}&principal={{ cdh_user.name }}/admin@{{ kdc_realm }}"
+    body_format: form-urlencoded
+    register: api_response
+
+- name: response 
+  debug:
+    msg: "{{ api_response.stdout }}" 
+
+

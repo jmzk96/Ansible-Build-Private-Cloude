@@ -1,0 +1,55 @@
+FROM almalinux:8.5
+#FROM alpine
+
+ENV HTTP_PROXY {{ http_proxy }}
+ENV HTTPS_PROXY {{ https_proxy }}
+RUN echo "proxy={{ http_proxy }}" >> /etc/dnf/dnf.conf 
+#Install Software
+RUN dnf install -y {{ docker_packages | join(' ') }} {% if with_systemd %}systemd {% endif %}
+
+#Open Ports for SSH and Cassandra
+# 7000: intra-node communication
+# 7001: TLS intra-node communication
+# 7199: JMX
+# 9042: CQL
+# 9160: thrift service
+# 22: SSH
+EXPOSE 22 7199 7000 9042 9160
+
+#Create User and Group cassandra
+RUN groupadd -g 1001 cassandra && useradd -g cassandra -u 1001 cassandra && echo "cassandra:cassandra" | chpasswd  \
+&& mkdir /home/cassandra/.ssh/  \
+&& ssh-keygen -f /home/cassandra/.ssh/id_rsa -N "" \
+&& sudo chown -R cassandra:cassandra /home/cassandra/.ssh \
+&& cat /home/cassandra/.ssh/id_rsa.pub >> /home/cassandra/.ssh/authorized_keys \
+&& touch /etc/sudoers.d/cassandra \
+&& echo "cassandra ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers.d/cassandra \
+&& mkdir /SHARE 
+RUN sudo chown -R cassandra:cassandra /home/cassandra/.bashrc  \
+&& echo "PATH=/opt/cassandra/CURRENT/bin:$PATH" >> /home/cassandra/.bashrc 
+# Change Timezone
+RUN rm /etc/localtime \
+&& ln -s /usr/share/zoneinfo/{{ time_zone }} /etc/localtime
+# Handle SSH
+RUN echo -e "Host *\n  StrictHostKeyChecking no\n  UserKnownHostsFile=/dev/null\n  LogLevel QUIET" >> /etc/ssh/ssh_config.d/99-local.conf
+# Python
+RUN sudo ln -s python3.9 /usr/bin/python && chmod +x /usr/bin/python
+#RUN echo "@reboot      /opt/cassandra/CURRENT/bin/cassandra >> /var/log/cassandra.log " | crontab -u cassandra -
+
+#COPY Start Cassandra Skript
+ADD ./scripts/start_cassandra.sh /usr/bin/start_cassandra.sh
+RUN chmod 777 /usr/bin/start_cassandra.sh
+
+
+{% if with_systemd %}
+# RUN cassandra.service
+ADD ./scripts/cassandra.service /etc/systemd/system/cassandra.service
+RUN  echo  enable cassandra.service >> /usr/lib/systemd/system-preset/1000-cassandra.preset \
+&& ln -s /etc/systemd/system/cassandra.service /etc/systemd/system/multi-user.target.wants/cassandra.service
+{% endif %}
+#Execute start cassandra and systemd skript after starting container
+{% if with_systemd %}
+ENTRYPOINT ["/usr/sbin/init"]
+{% else %}
+ENTRYPOINT ["/usr/bin/start_cassandra.sh"]
+{% endif %}

@@ -1,0 +1,97 @@
+
+- name: add cassandra yum repo
+  yum_repository:
+    name: cassandra
+    description: Apache Cassandra
+    baseurl: "{{ cassandra_baseurl }}"
+    gpgkey: "{{ cassandra_gpgkey }}"
+    gpgcheck: yes
+    repo_gpgcheck: yes
+    enabled: yes
+
+- name: install cassandra
+  yum:
+    name: 
+      - cassandra
+    state: installed
+
+- name: just force systemd to reread configs
+  systemd:
+    daemon_reload: yes
+
+- name: configure disk_optimization_strategy
+  lineinfile:
+    dest: /etc/cassandra/conf/cassandra.yaml
+    insertafter: "^# disk_optimization_strategy: ssd"
+    line: "disk_optimization_strategy: spinning"
+
+- name: configure cluster_name
+  lineinfile:
+    dest: /etc/cassandra/conf/cassandra.yaml
+    regexp: "^cluster_name:"
+    line: "cluster_name: 'NoSQL Training'"
+
+# only required for Cassandra < 3.11.7 and CentOS >= 7.7
+# see also
+# https://amalgjose.com/2020/03/20/cassandra-not-getting-started-in-centos-7-and-rhel-7/
+#
+# Check for bug in cassandra init.d script
+# use regex 
+# lineinfile will not change anything, beacause check_mode = yes
+
+- name: Check cassandra init.d script for error 
+  lineinfile: 
+    dest: /etc/init.d/cassandra
+    regex: "^[ \t]*su \\$CASSANDRA_OWNR"
+    state: absent
+  check_mode: yes
+  register: cassandra_initd_bug_exists
+
+- name: replace bugged cassandra init.d script with hotfix
+  copy:
+    src: "roles/cassandra/templates/init-d-cassandra"
+    dest: "/etc/init.d/cassandra"
+    mode: '0755'
+    owner: root
+    group: root
+  when: cassandra_initd_bug_exists.changed
+
+# --- Required for JVM / JDK >= 9 <<<
+#
+# ThreadPriorityPolicy accepts only 0 or 1
+# See also
+# https://issues.apache.org/jira/browse/CASSANDRA-13107
+# https://issues.apache.org/jira/browse/CASSANDRA-9608
+
+# commented out, because sdkman is used to install jdk 11
+# default sdk remains at jdk 8
+
+#- name: configure cluster_name
+#  lineinfile:
+#    dest: /etc/cassandra/conf/jvm.options
+#    regexp: "^-XX:ThreadPriorityPolicy="
+#    line: "-XX:ThreadPriorityPolicy=1"
+#    backup: yes
+
+# >>> Required for JVM / JDK >= 9 ---
+
+- name: create ~/.cassandra dir
+  file:
+    path: "/home/{{ ansible_user }}/.cassandra"
+    state: directory
+
+
+- name: Copy cqlsh config
+  copy:
+    src: "roles/cassandra/templates/cqlshrc"
+    dest: "/home/{{ ansible_user }}/.cassandra/cqlshrc"
+    mode: '0644'
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+
+- name: Enable and restart service, if not started
+  service:
+    name: cassandra
+    state: restarted
+    enabled: yes

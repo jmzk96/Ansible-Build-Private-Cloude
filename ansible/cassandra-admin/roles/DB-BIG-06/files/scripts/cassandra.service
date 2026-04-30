@@ -1,0 +1,11 @@
+[Unit]
+Description=service to start and stop cassandra
+
+[Service]
+User=cassandra
+WorkingDirectory=/usr/bin
+ExecStart=/usr/bin/start_cassandra.sh
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

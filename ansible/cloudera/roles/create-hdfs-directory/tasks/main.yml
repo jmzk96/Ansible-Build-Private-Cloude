@@ -1,0 +1,34 @@
+---
+- name: Savemode wird verlassen
+  shell: "hdfs dfsadmin -safemode leave"
+  args:
+    executable: /bin/bash
+  become_user: hdfs
+  
+- name: Check if the HDFS directory already exists
+  shell: "hdfs dfs -ls {{ path }}"
+  args:
+    executable: /bin/bash
+  become_user: hdfs
+  register: status
+  failed_when: False
+
+- name: "Create the HDFS directory {{ path }}"
+  shell: "hdfs dfs -mkdir -p {{ path }}"
+  args:
+    executable: /bin/bash
+  become_user: hdfs
+  when: status.rc!=0
+
+- name: "Set the ownership {{ user }}:{{ group }} of the directory {{ path }}"
+  shell: "hdfs dfs -chown {{ user }}:{{ group }} {{ path }}"
+  args:
+    executable: /bin/bash
+  become_user: hdfs
+
+- name: "Set the permissions {{ permission }} of the directory {{ path }}"
+  shell: "hdfs dfs -chmod {{ permission }} {{ path }}"
+  args:
+    executable: /bin/bash
+  become_user: hdfs
+...

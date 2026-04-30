@@ -1,0 +1,133 @@
+# PROVIDES STAGE 3 SETUP FOR CLOUDERA CLUSTER DEPLOYMENT
+# Install Hadoop cluster using Cloudera Manager and a cluster template
+# This top-level Playbook executes all playbooks and roles
+# for complete cluster deployment with 1 or 5 nodes.
+
+---
+# Play to check whether cluster already exists or not
+# This play has to run for ALL hosts / cluster_nodes
+- name: check if cluster exists
+  hosts: cluster_nodes
+  become: yes
+  tasks:
+
+  # Run next task just once (for any host)
+  # Print a debug message whih contains the curl command to check the cluster status manually
+  - debug:
+      msg: 
+        - "Check for existing cluster"
+        - "To check manually, use this command:"
+        - "curl -u admin:admin http://{{ hostvars[groups['cloudera_manager_node'][0]]['ansible_host'] }}:7180/api/v32/clusters"
+    run_once: yes
+
+  # Get Cluster status from Cloudery Manager RESt API
+  # Status is registered in variable cluster_status
+  # This variable can be accessed by all hosts / cluster nodes 
+  - name: Check for existing cluster
+    uri:
+      url: "http://{{ hostvars[groups['cloudera_manager_node'][0]]['ansible_host'] }}:7180/api/v32/clusters"
+      status_code: [-1,200,503]
+      method: GET
+      user: admin
+      password: admin
+    ignore_errors: yes
+    register: cluster_status
+    run_once: yes
+
+  # Print the cluster_status
+  - name: Print cluster_status
+    debug:
+      msg:
+        - "cluster_status: {{ cluster_status }}"
+    run_once: yes
+
+  # Run next task for all hosts / cluster nodes
+  # facts are local to one host
+  # To make sure, each host can access the fact, it has to be set for each host
+  # The registered variable cluster_status is the same for all hosts
+  - name: Set cluster_exists variable
+    set_fact:
+      cluster_exists: '{{ cluster_status | string is search(".*displayName.*") }}'
+      cacheable: yes
+
+- name: Install Cloudera Manager and Agents
+  import_playbook: cloudera-manager.yml
+  when: cluster_exists == False
+
+- name: Delete existing Hadoop data directories when cluster not exists
+  hosts: cluster_nodes
+  become: yes
+  tasks:
+    - name: Safely delete existing Hadoop data directories on all cluster nodes
+      block:
+      - name: delete /dfs directory
+        file:
+          path: /dfs
+          state: absent
+
+      - name: delete /yarn directory
+        file:
+          path: /yarn
+          state: absent
+
+      - name: delete /var/lib/cloudera-host-monitor
+        file:
+          path: /var/lib/cloudera-host-monitor
+          state: absent
+
+      - name: delete /var/lib/oozie
+        file:
+          path: /var/lib/oozie
+          state: absent
+      when: cluster_exists == False
+
+- name: create the cloudera cluster
+  import_playbook: install-hadoop-cluster.yml
+
+- name: prepare HDFS
+  hosts: cloudera_manager_node
+  become: yes
+  tasks:
+    - name: Create HDFS home directory for user exampleuser
+      include_role:
+        name: create-hdfs-directory
+      vars:
+        path: /user/exampleuser
+        user: exampleuser
+        group: exampleuser
+        permission: 755
+    
+    - block:
+      - name: Set permissions of Hive Warehouse Directory
+        shell: "hdfs dfs -chmod g+w /warehouse/tablespace/managed/hive"
+        args:
+          executable: /bin/bash
+        become_user: hdfs
+
+      - name: Set permissions of Hive External Warehouse Directory
+        shell: "hdfs dfs -chmod g+w /warehouse/tablespace/external/hive"
+        args:
+          executable: /bin/bash
+        become_user: hdfs
+      when: "cdh_major_version == 7"
+
+    - name: Set permissions of Hive External Warehouse Directory
+      shell: "hdfs dfs -chmod g+w /user/hive/warehouse"
+      args:
+        executable: /bin/bash
+      become_user: hdfs
+      when: "cdh_major_version == 6"
+
+- name: Create some missing Hadoop directories
+  hosts: cluster_nodes
+  become: yes
+  tasks:
+    - name: Create Spark lineage log directory (has to be world writable)
+      file:
+        path: /var/log/spark/lineage
+        state: directory
+        owner: spark
+        group: spark
+        mode: '777'
+
+...

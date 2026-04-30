@@ -1,0 +1,68 @@
+---
+- name: create directories
+  block:
+    - name: create opt dir for all docker container
+      ansible.builtin.file:
+        path: "{{ item.basepath }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+      with_items:
+        - "{{ dockercontainer }}"
+
+    - name: create SHARE dir for all docker container
+      ansible.builtin.file:
+        path: "/opt/SHARE/skripte/data"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: create data dir for all docker container
+      ansible.builtin.file:
+        path: "{{ item.basepath }}/data/data"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+      with_items:
+        - "{{ dockercontainer }}"
+
+    - name: create commitlog dir for all docker container
+      ansible.builtin.file:
+        path: "{{ item.basepath }}/data/commitlog"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+      with_items:
+        - "{{ dockercontainer }}"
+    
+
+- name: download cassandra 
+  ansible.builtin.get_url:
+    url: "{{ cassandra_basepath }}"
+    dest: "/opt/apache-cassandra.tar.gz"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: 0755
+
+
+- name: copy local exercise scripts
+  ansible.builtin.copy:
+    src: "cql/"
+    dest: /opt/SHARE/skripte/
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: 0777
+    directory_mode: yes
+
+- name: copy local exercise data
+  ansible.builtin.copy:
+    src: "csv/"
+    dest: /opt/SHARE/skripte/data
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: 0777
+    directory_mode: yes

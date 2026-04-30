@@ -1,0 +1,223 @@
+---
+- name: start cloudera-scm-server @{{ groups['cloudera_manager_node'][0] }}
+  service:
+    name: cloudera-scm-server
+    state: started
+    enabled: yes
+
+- name: wait for cloudera-scm-server to finish startup @{{ groups['cloudera_manager_node'][0] }}
+  wait_for:
+    host: "{{ groups['cloudera_manager_node'][0] }}"
+    port: 7180
+    state: started
+
+- name: copy 1st bunch of config templates for cloudera cluster setup (CDP-licence)
+  block:
+    - name: Get license file
+      template:
+        src: roles/cloudera-cluster/templates/{{ item }}
+        dest: "{{ api_dir }}/{{ item }}"
+        mode: 0644
+      with_items:
+        - cdp_license.txt
+
+    - name: upload license file using CURL
+      shell: "curl -v -F license=@{{ api_dir }}/cdp_license.txt -u admin:admin http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/cm/license"
+  when: "cdh_major_version == 7"
+
+- name: restart cloudera-scm-server @{{ groups['cloudera_manager_node'][0] }}
+  service:
+    name: cloudera-scm-server
+    state: restarted
+    enabled: yes
+
+- name: wait for cloudera-scm-server to finish startup @{{ groups['cloudera_manager_node'][0] }}
+  wait_for:
+    host: "{{ groups['cloudera_manager_node'][0] }}"
+    port: 7180
+    state: started
+
+- name: check if hosts are available in cloudera manager
+  uri:
+    url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/hosts
+    method: GET
+    user: admin
+    password: admin
+  register: request_hosts
+  failed_when: request_hosts['json']['items'] | length != groups['cluster_nodes'] | length
+
+- name: copy 2nd bunch of config templates for cloudera cluster setup
+  template:
+    src: roles/cloudera-cluster/templates/{{ item }}
+    dest: "{{ api_dir }}/{{ item }}"
+    mode: 0644
+  with_items:
+    - proxy_config.json
+    - "cdh{{ cdh_major_version }}_mgmt_service.json"
+    - host_conf.json
+    - "cdh{{ cdh_major_version }}_{{ cluster_template }}"
+
+- name: wait for 30 sec
+  wait_for:
+    timeout: 30
+
+- name: slurp mgmt_service.json file
+  slurp:
+    src: "{{ api_dir }}/cdh{{ cdh_major_version }}_mgmt_service.json"
+  register: mgmt_service
+
+- name: request add cloudera management service @{{ groups['cloudera_manager_node'][0] }}
+  uri:
+    url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/cm/service
+    method: PUT
+    user: admin
+    password: admin
+    body: "{{ mgmt_service['content'] | b64decode }}"
+    body_format: json
+  register: mgmt_service_response
+
+- name: response add cloudera management service
+  debug:
+    msg: "{{ mgmt_service_response['json'] }}"
+
+- name: request start cloudera management service @{{ groups['cloudera_manager_node'][0] }}
+  uri:
+    url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/cm/service/commands/start
+    method: POST
+    user: admin
+    password: admin
+  register: mgmt_start_response
+
+- name: response start cloudera management service
+  debug:
+    msg: "{{ mgmt_start_response['json'] }}"
+
+- name: check if cloudera manager management services are running (this will take about 30 - 60 seconds)
+  uri:
+    url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/cm/service/
+    method: GET
+    user: admin
+    password: admin
+  register: mgmt_service_response
+  until: mgmt_service_response['json']['serviceState'] == "STARTED"
+  retries: 60
+  delay: 15
+
+- name: slurp host_conf.json file
+  slurp:
+    src: "{{ api_dir }}/host_conf.json"
+  register: host_conf
+
+- name: request configure hosts @{{ groups['cloudera_manager_node'][0] }}
+  uri:
+    url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/cm/allHosts/config
+    method: PUT
+    user: admin
+    password: admin
+    body: "{{ host_conf['content'] | b64decode }}"
+    body_format: json
+  register: host_conf_response
+
+- name: response configure hosts
+  debug:
+    msg: "{{ host_conf_response['json'] }}"
+
+- name: slurp cluster_template.json file
+  slurp:
+    src: "{{ api_dir }}/cdh{{ cdh_major_version }}_{{ cluster_template }}"
+  register: cluster_template_file
+
+- name: requesting cluster import
+  uri:
+    url: "http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/cm/importClusterTemplate"
+    method: POST
+    user: admin
+    password: admin
+    body: "{{ cluster_template_file['content'] | b64decode }}"
+    body_format: json
+    status_code: ['200','400']
+  register: cluster_import_response
+
+- name: print response
+  debug:
+    msg: "{{ cluster_import_response['json'] }}"
+
+- name: print response
+  debug:
+    msg:
+      - The Cluster Import Process can take up to 30 min.
+      - You can monitor the import process via the Clouder Manager Web UI
+      - To start Cloudera Manager Web UI use this url
+      - http://{{ groups['cloudera_manager_node'][0] }}:7180
+
+- name: check if import process has terminated
+  uri:
+    url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/commands/{{ cluster_import_response['json']['id'] }}
+    method: GET
+    user: admin
+    password: admin
+  register: import_status_response
+  until: import_status_response['json']['active'] == false
+  retries: 60
+  delay: 20
+
+- name: Check if import process was successful
+  block:
+    - name: Check import status
+      uri:
+        url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/commands/{{ cluster_import_response['json']['id'] }}
+        method: GET
+        user: admin
+        password: admin
+      register: import_status_response
+      failed_when: import_status_response['json']['success'] != true
+  rescue:
+    - name: Trying to restart cluster
+      uri:
+        url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/clusters/{{ clustername }}/commands/restart
+        method: POST
+        user: admin
+        password: admin
+        body_format: json
+      register: restart_response
+
+    - name: Check if restart process has terminated
+      uri:
+        url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/commands/{{ restart_response['json']['id'] }}
+        method: GET
+        user: admin
+        password: admin
+      register: restart_status_response
+      until: restart_status_response['json']['active'] == false
+      retries: 60
+      delay: 10
+  always:
+
+    - name: message
+      debug:
+        msg:
+          - Sometimes when importing a cluster, the first run of a service might fail and cause the playbook to abort.
+          - In this case please manually check the status of the cluster via the Cloudera Manager Web UI.
+          - After correcting the issue, run the setup-script again. All previous steps will be skipped.
+          - "To access the Cloudera Manager Web UI use this url: http://{{ groups['cloudera_manager_node'][0] }}:7180"
+
+    - name: Check cluster status
+      uri:
+        url: http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/clusters/{{ clustername }}
+        method: GET
+        user: admin
+        password: admin
+      register: cluster_status_response
+
+    - name: Print cluster status
+      debug:
+        var: cluster_status_response
+      failed_when: cluster_status_response['json']['entityStatus'] != 'GOOD_HEALTH'
+
+- name: message
+  debug:
+    msg:
+      - Cloudera Manager and Cloudera Agents up and running.
+      - To start Cloudera Manager Web UI use this url
+      - http://{{ groups['cloudera_manager_node'][0] }}:7180
+...

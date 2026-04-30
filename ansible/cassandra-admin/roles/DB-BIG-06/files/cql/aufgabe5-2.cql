@@ -1,0 +1,6 @@
+CREATE ROLE bernd WITH PASSWORD='bernd' AND LOGIN=true;
+CREATE ROLE claudia WITH PASSWORD='claudia' AND LOGIN=true;
+CREATE ROLE emilia WITH PASSWORD='emilia' AND LOGIN=true;
+CREATE ROLE franka WITH PASSWORD='franka' AND LOGIN=true;
+CREATE ROLE gustav WITH PASSWORD='gustav' AND LOGIN=true;
+CREATE ROLE dennis WITH PASSWORD='dennis' AND LOGIN=true;

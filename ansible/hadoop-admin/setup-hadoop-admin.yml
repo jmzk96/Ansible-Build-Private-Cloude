@@ -1,0 +1,63 @@
+---
+- name: Install required additions for Anaconda
+  hosts: cloudera_manager_node
+  become: yes
+  become_user: "{{ ansible_user }}"
+  tasks:
+  - name: Install required conda packages
+    include_role:
+      name: install-conda-package
+    vars:
+      conda_package: "{{ item.package }}"
+      channel: "{{ item.channel }}"
+    with_items:
+      - { package: "jupyter_contrib_nbextensions", channel: "conda-forge" }
+      - { package: "jupyter_nbextensions_configurator", channel: "conda-forge" }
+      - { package: "nodejs", channel: "conda-forge" }
+
+  - name: Install required pip packages
+    pip:
+      name:
+        - bash_kernel
+      state: present
+      executable: "{{ anaconda_home }}/bin/pip"
+    register: pip_install_result
+
+  - name: "Install the bash kernel"
+    shell: "source {{ anaconda_home }}/bin/activate && (python -m bash_kernel.install)"
+    when: pip_install_result.failed == false
+      
+  - name: Install the required notebook extensions
+    include_role:
+      name: install-notebook-extension
+    vars:
+      operation: "{{ item.operation }}"
+      extension: "{{ item.extension }}"
+    with_items:
+      - { operation: "enable", extension: "exercise2/main" }
+      - { operation: "enable", extension: "toc2/main" }
+      - { operation: "enable", extension: "rubberband/main" }
+
+  - name: Check if the config file jupyter_notebook_config.py exists
+    stat:
+      path: "/home/{{ ansible_user }}/.jupyter/jupyter_notebook_config.py"
+    register: status
+
+  - name: Create the jupyter_notebook_config.py file
+    shell: "source {{ anaconda_home }}/bin/activate && (jupyter notebook --generate-config)"
+    when: status.stat.exists == False
+
+  - name: Adapt the config file jupyter_notebook_config.py file
+    lineinfile:
+      path: "/home/{{ ansible_user }}/.jupyter/jupyter_notebook_config.py"
+      regexp: "{{ item.old }}"
+      line: "{{ item.new }}"
+      state: present
+    with_items:
+      - {old: "c\\.NotebookApp\\.ip\\ =", new: "c.NotebookApp.ip = '*'"}
+      - {old: "c\\.NotebookApp\\.open_browser\\ =", new: "c.NotebookApp.open_browser = False"}
+      - {old: "c\\.NotebookApp\\.port\\ =", new: "c.NotebookApp.port = 8889"}
+      - {old: "c.NotebookApp.token =", new: "c.NotebookApp.token = ''"}
+      - {old: "c.NotebookApp.notebook_dir =", new: "c.NotebookApp.notebook_dir = '/home/exampleuser/Uebungen'"}
+
+...

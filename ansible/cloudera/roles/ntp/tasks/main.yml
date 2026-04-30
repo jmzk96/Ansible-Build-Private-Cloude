@@ -1,0 +1,67 @@
+- name: remove chrony via yum
+  yum:
+    name: chrony
+    state: absent
+
+- name: install ntpd via yum
+  yum:
+    name: ntp
+    state: installed
+
+- name: stop service ntp
+  service:
+    name: ntpd
+    state: stopped
+
+- name: configure /etc/ntp.conf for otc
+  replace:
+    path: /etc/ntp.conf
+    regexp: '(^server\s.*[.].{1,3})(.*)'
+    replace: '\1 iburst prefer'
+  when: not use_local_clock | bool
+
+- name: configure /etc/ntp.conf for otc
+  lineinfile:
+    path: /etc/ntp.conf
+    regexp: '^restrict.*'
+    state: absent
+  when: not use_local_clock | bool
+
+- name: use local clock as ntp server
+  lineinfile:
+    dest: /etc/ntp.conf
+    state: present
+    insertafter: "server.*ntp.*"
+    line: server 127.127.1.0
+  when: use_local_clock | bool
+
+- name: remove all ntp servers
+  replace:
+    path: /etc/ntp.conf
+    regexp: '^(server.*ntp.*)'
+    replace: '# \1'
+  when: use_local_clock | bool
+
+- name: enable service ntpd at system start
+  service:
+    name: ntpd
+    enabled: yes
+
+- name: start service ntpd
+  service:
+    name: ntpd
+    state: started
+
+- name: check if ntp is synchronized
+  shell: 'systemctl restart ntpd ; sleep 30 ; timedatectl | grep "NTP synchronized: yes"'
+  register: ntp_sync
+  until: ntp_sync.rc == 0
+  retries: 10
+  ignore_errors: yes
+
+- name: warn if ntp is not able to synchronize
+  debug:
+    msg: NTP was not able to synchronize
+  when: ntp_sync.rc != 0
+
+

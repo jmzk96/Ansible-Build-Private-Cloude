@@ -1,0 +1,101 @@
+- name: Create redis directory
+  file:
+    path: "/opt/bigdata/redis/"
+    state: directory
+    mode: '0755'
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+- name: Download Redis from repo server
+  get_url:
+    url: "{{ redis_url }}"
+    dest: /opt/bigdata/redis/redis-bin.tar.gz
+    mode: '0444'
+
+- name: Unarchive Redis to /usr/local/bin
+  unarchive:
+    src: /opt/bigdata/redis/redis-bin.tar.gz
+    dest: /usr/local/bin
+    remote_src: yes
+
+- name: Create symbolic link for redis-sentinel
+  file:
+    src: /usr/local/bin/redis-server
+    dest: /usr/local/bin/redis-sentinel
+    state: link
+
+- name: Create redis system user
+  user:
+    name: redis
+    system: yes
+    create_home: no
+
+- name: Create Redis base data directory
+  file:
+    path: "/var/lib/redis/redis"
+    state: directory
+    mode: '0755'
+    owner: "redis"
+    group: "redis"
+
+- name: Create Redis data directory for server listeing on port 6379
+  file:
+    path: "/var/lib/redis/redis-6379"
+    state: directory
+    mode: '0755'
+    owner: "redis"
+    group: "redis"
+
+- name: Create Redis log directory
+  file:
+    path: "/var/log/redis"
+    state: directory
+    mode: '0755'
+    owner: "redis"
+    group: "redis"
+
+- name: Create Redis run (PID-file) directory
+  file:
+    path: "/var/run/redis"
+    state: directory
+    mode: '0755'
+    owner: "redis"
+    group: "redis"
+
+- name: Create Redis config directory
+  file:
+    path: "/etc/redis"
+    state: directory
+    mode: '0755'
+    owner: "root"
+    group: "root"
+
+- name: Copy Redis config
+  copy:
+    src: "roles/redis/templates/redis-6379.conf"
+    dest: "/etc/redis/redis-6379.conf"
+    mode: '0644'
+    owner: root
+    group: root
+
+- name: Copy Redis systemd service file
+  copy:
+    src: "roles/redis/templates/redis.service"
+    dest: "/usr/lib/systemd/system/redis.service"
+    mode: '0664'
+    owner: root
+    group: root
+
+- name: Force systemd to reload configs
+  systemd:
+    daemon_reload: yes
+
+- name: Enable and restart service, if not started
+  service:
+    name: redis
+    state: restarted
+    enabled: yes
+
+#  - name: Install Redis server daemon
+#  shell: "REDIS_PORT=6379 REDIS_CONFIG_FILE=/etc/redis/redis-6379.conf REDIS_LOG_FILE=/var/log/redis-6379.log REDIS_DATA_DIR=/var/lib/redis/redis-6379 REDIS_EXECUTABLE=`command -v redis-server` /opt/bigdata/redis/redis-5.0.8/utils/install_server.sh"
+#  become: yes

@@ -1,0 +1,27 @@
+# This role provides the basic setup for nodes of this cluster.
+# After executing these tasks, a relogin to the system is required to make sure
+# changes take effect
+# check configured limits:
+# cat /etc/security/limits.conf
+#
+# check effectively used limits of the current session
+# ulimit -1
+---
+- name: set Linux PAM limit for max number of open files
+  pam_limits:
+    domain: '*'
+    limit_type: hard
+    limit_item: nofile
+    value: '8192'
+    dest: /etc/security/limits.d/20-nproc.conf
+
+- name: set Linux PAM limit for max number of processes
+  pam_limits:
+    domain: '*'
+    limit_type: hard
+    limit_item: nproc
+    value: '128611'
+    dest: /etc/security/limits.d/20-nproc.conf
+...
+
+

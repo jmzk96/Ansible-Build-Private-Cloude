@@ -1,0 +1,105 @@
+# full node settings: 
+
+- name: just enter if full node
+  block:
+
+  - name: check that the cassandra env for "{{ docker_container.name }}" exists
+    ansible.builtin.stat:
+      path: "{{ docker_container.basepath }}/CURRENT/conf"
+    register: stat_result
+
+  - name: unarchive downloads if cassandra env for "{{ docker_container.name }}" don't exists
+    ansible.builtin.unarchive:
+      src: /opt/apache-cassandra.tar.gz
+      dest: "{{ docker_container.basepath }}"
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      remote_src: yes
+    when: (not stat_result.stat.exists) 
+
+  - name: creating symlinks for "{{ docker_container.name }}"
+    ansible.builtin.command:
+      cmd: ln -s ./apache-cassandra-{{ cassandra_version }} {{ docker_container.basepath }}/CURRENT
+      chdir: "{{ docker_container.basepath }}"
+    register: ln_command
+    changed_when: (ln_command.stderr == "")
+    failed_when: (not ("File exists" in ln_command.stderr or ln_command.stderr == ""))
+
+  - name: insert new cassandra.yaml for "{{ docker_container.name }}"
+    ansible.builtin.template:
+      src: cassandra.yaml.j2
+      dest: "{{ docker_container.basepath }}/CURRENT/conf/cassandra.yaml"
+      mode: 0644
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+  when: not docker_container.training_node
+
+
+- name: check that the local env for "{{ docker_container.name }}" exists
+  ansible.builtin.stat:
+    path: "{{ docker_container.basepath }}/apache-cassandra.tar.gz"
+  register: stat_result_tar
+
+- name: just enter if training node
+  block:
+
+  - name: check that the cassandra setting env for "{{ docker_container.name }}" exists
+    ansible.builtin.stat:
+      path: "{{ docker_container.basepath }}/apache-cassandra-{{ cassandra_version }}/conf"
+    register: stat_result_training
+
+  - name: unarchive downloads for "{{ docker_container.name }}" if cassandra.tar don't exists
+    ansible.builtin.unarchive:
+      src: /opt/apache-cassandra.tar.gz
+      dest: "{{ docker_container.basepath }}"
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      remote_src: yes
+    when: (not stat_result_training.stat.exists) and (not stat_result_tar.stat.exists)
+
+  - name: unarchive existing cassandra.tar for "{{ docker_container.name }}" if it exists
+    ansible.builtin.unarchive:
+      src: "{{ docker_container.basepath }}/apache-cassandra.tar.gz"
+      dest: "{{ docker_container.basepath }}"
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      remote_src: yes
+    when: (not stat_result_training.stat.exists) and (stat_result_tar.stat.exists)
+    changed_when: (not stat_result_tar.stat.exists)
+  when:  docker_container.training_node
+
+- name: edit heap size
+  ansible.builtin.lineinfile: 
+    path: "{{ docker_container.basepath }}/apache-cassandra-{{ cassandra_version }}/conf/jvm-server.options"
+    regexp: '^#?(-{{ line.config }}).*G'
+    line: '-{{ line.config }}{{ line.value }}'
+  loop:
+    - { config: "Xms", value: "{{ java_heap }}"}
+    - { config: "Xmx", value: "{{ java_heap }}"}
+    - { config: "Xmn", value: "{{ xmn_value }}"}
+  loop_control:
+    loop_var: line
+  
+- name: just enter if training node
+  block:
+  - name: compress cassandra
+    ansible.builtin.archive:
+      path: "{{ docker_container.basepath }}/apache-cassandra-{{ cassandra_version }}"
+      dest: "{{ docker_container.basepath }}/apache-cassandra.tar.gz"
+      format: gz
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+    changed_when: (not stat_result_tar.stat.exists)
+
+  - name: remove uncompressed files from trainingnode
+    ansible.builtin.file: 
+      path: "{{ docker_container.basepath }}/{{ folder }}"
+      state: absent
+    changed_when: (not stat_result_tar.stat.exists)
+    loop:
+      - "apache-cassandra-{{ cassandra_version }}"
+      - "CURRENT"
+    loop_control:
+      loop_var: folder
+
+  when:  docker_container.training_node

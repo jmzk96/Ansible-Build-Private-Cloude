@@ -1,0 +1,14 @@
+[Unit]
+Description=JupyterLab Service runs Jupyter-Lab on this machine.
+After=network.target
+
+[Service]
+Type=simple
+TimeoutStartSec=0
+Restart=always
+User={{ ansible_user }}
+ExecStart=/usr/lib/systemd/scripts/jupyter-lab-run.sh
+Environment="PATH={{ anaconda_home }}/envs/{{ anaconda_env_name }}/bin:{{ anaconda_home }}/condabin:/etc/alternatives/java_sdk_1.8.0_openjdk/bin:/sbin:/bin:/usr/sbin:/usr/bin"
+
+[Install]
+WantedBy=default.target

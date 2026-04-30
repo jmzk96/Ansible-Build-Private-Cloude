@@ -1,0 +1,84 @@
+# role for installing mariadb on centos 7
+---
+- name: ensure mariadb-server is installed
+  yum:
+    name: "mariadb-server-{{ mariadb_version }}"
+    state: present
+
+- name: install mysql python package
+  yum:
+    name: MySQL-python
+    state: installed
+    update_cache: yes
+
+- name: configure mariadb for cloudera
+  template:
+    src: roles/mariadb/templates/my.cnf
+    dest: /etc/my.cnf
+
+- name: enable mariadb service
+  service:
+    name: mariadb
+    enabled: yes
+
+- name: ensure mariadb is started
+  service:
+    name: mariadb
+    state: started
+  register: mariadb_status
+
+- name: Set root user password to root
+  mysql_user:
+    name: root
+    password: root
+    check_implicit_admin: yes
+    login_user: root
+    login_password: root
+    state: present
+
+- name: check if databases exist
+  shell: "mysql -u root -proot -e 'SHOW DATABASES;' | grep scm"
+  register: dbstatus
+  failed_when: dbstatus.stdout == 2
+
+- name: configure mariadb
+  block:
+  - name: ensure mariadb-server is stopped
+    service:
+      name: mariadb
+      state: stopped
+
+  - name: start mariadb server
+    service:
+      name: mariadb
+      state: started
+
+  - name: remove anonymous users
+    mysql_user:
+      login_user: root
+      login_password: root
+      name: ''
+      host_all: yes
+      state: absent
+
+  - name: remove test database
+    mysql_db:
+      login_user: root
+      login_password: root
+      name: test
+      state: absent
+
+  - name: create script directory for database creation script
+    file:
+      path: "{{ sql_dir }}"
+      state: directory
+      mode: 0755
+
+  - name: copy mariadb_cloudera.sql to vm
+    template:
+      src: roles/mariadb/scripts/mariadb_cloudera.sql
+      dest: "{{ sql_dir }}/mariadb_cloudera.sql"
+
+  - name: create mariadb users and databases
+    shell: "mysql -u root -proot < /{{ sql_dir }}/mariadb_cloudera.sql"
+...

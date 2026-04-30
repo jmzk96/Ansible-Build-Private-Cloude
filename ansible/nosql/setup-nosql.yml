@@ -1,0 +1,34 @@
+# This top-level playbook sets up the NoSQL environment
+---
+- name: Setup NoSQL Databases
+  hosts: cloudera_manager_node
+  become: yes
+  roles:
+    - role: nosql-commons
+    - role: redis
+    - role: neo4j
+    - role: cassandra
+    - role: mongodb
+  vars:
+    cassandra_baseurl: "http://{{ bigdata_utility_host }}/nosql-repos/cassandra/redhat/311x/"
+    cassandra_gpgkey: "http://{{ bigdata_utility_host }}/nosql-repos/cassandra/KEYS"
+    redis_version: "6.0.9"
+    redis_url: "http://{{ bigdata_utility_host }}/nosql-repos/redis/redis-6.0.9-bin-centos7.tar.gz"
+    mongodb_version: "6.0"
+    mongodb_baseurl: "http://{{ bigdata_utility_host }}/nosql-repos/mongodb-org-{{ mongodb_version }}/"
+    mongodb_gpgkey: "http://{{ bigdata_utility_host }}/nosql-repos/mongodb-org-{{ mongodb_version }}/KEYS/server-{{ mongodb_version }}.asc"
+    neo4j_url: "http://{{ bigdata_utility_host }}/nosql-repos/neo4j/"
+    neo4j_gpgkey: "http://{{ bigdata_utility_host }}/nosql-repos/neo4j/KEYS/neotechnology.gpg.key"
+
+- name: Deploy data, configure, setup and test environment
+  hosts: cloudera_manager_node
+  become: yes
+  roles:
+    - role: deploy-training
+    - role: configure-env
+    - role: setup-env
+    - role: test-env
+  vars:
+    archiveName: nosql-quickstart
+    pathToArchive: bigdata-locale
+...

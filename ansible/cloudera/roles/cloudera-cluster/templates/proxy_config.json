@@ -1,0 +1,8 @@
+{"items" : [ {
+    "name" : "PARCEL_PROXY_PORT",
+    "value" : "{{ proxy_port }}"
+  }, {
+    "name" : "PARCEL_PROXY_SERVER",
+    "value" : "{{ proxy_server }}"
+  } ]
+}

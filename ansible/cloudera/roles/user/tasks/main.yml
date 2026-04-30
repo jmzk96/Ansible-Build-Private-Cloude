@@ -1,0 +1,22 @@
+# This role provides the basic setup for users for the big data systsms
+---
+- name: Ensure group "supergroup" for HDFS admins exists
+  group:
+    name: supergroup
+    state: present
+
+- name: Ensure user {{ ansible_user }} is configured
+  user:
+    name: "{{ ansible_user }}"
+    shell: /bin/bash
+    groups: "supergroup"
+    append: yes
+  when: local != "administration"
+
+#Damit die HDFS-Aufgaben im Hadoop Administrations-local korrekt funktionieren, darf der User nicht in der supergroup sein.
+- name: Ensure user {{ ansible_user }} is configured
+  user:
+    name: "{{ ansible_user }}"
+    shell: /bin/bash
+  when: local == "administration"
+...

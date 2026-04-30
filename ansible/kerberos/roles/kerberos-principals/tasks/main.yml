@@ -1,0 +1,29 @@
+
+- name: Add admin/admin principal to kerberos database
+  shell: echo -e "{{ kdc_admin_pwd }}\n{{ kdc_admin_pwd }}" | kadmin.local -q "addprinc {{ kdc_admin_user }}/admin"
+
+- name: Add exampleuser principal to kerberos database
+  shell: echo -e "exampleuser1\nexampleuser1" | kadmin.local -q "addprinc exampleuser"
+
+- name: Add Linux groups
+  group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+    state: present
+  with_items: "{{ group_list }}"
+
+- name: Add Linux users
+  user:
+    name: "{{ item.name }}"
+    uid: "{{ item.uid }}"
+    groups: "{{ item.groups }}"
+    state: present
+  with_items: "{{ user_list }}"
+
+
+- name: Add user principals to kerberos database
+  shell: echo -e "{{ item.pwd }}\n{{ item.pwd }}" | kadmin.local -q "addprinc {{ item.name }}"
+  with_items:
+    "{{ user_list }}"
+
+

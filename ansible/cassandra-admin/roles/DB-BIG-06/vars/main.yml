@@ -1,0 +1,60 @@
+with_systemd: true
+ansible_user: linux
+ansible_python_interpreter: /usr/bin/python3
+time_zone: Europe/Berlin
+java_version: "11"
+java_dir: /usr/java/
+java_jre: "java-{{ java_version }}-openjdk-headless.x86_64"
+java_jdk: "java-{{ java_version }}-openjdk-devel.x86_64"
+java_home: "/etc/alternatives/java_sdk_{{ java_version }}_openjdk"
+python_version: 39
+python_package: python{{ python_version }}.x86_64
+cassandra_version: 4.0.7
+proxy_server: 192.168.128.2
+proxy_port: 3128
+http_proxy: "http://{{ proxy_server }}:{{ proxy_port }}"
+https_proxy: "http://{{ proxy_server }}:{{ proxy_port }}"
+no_proxy: "localhost,127.0.0.1,gitlab.exampleuser.de,{{inventory_hostname}}"
+bigdata_utility_host: "192.168.130.250"
+swap_file_size_mb: 4096
+java_heap: 2G
+xmn_value: 400M   # should be the number of cores * 100M
+docker_version: # Version-Format for versionlock: "epoch:version-release" | use dnf info <package> if sth. is unsure | if epoch is not set use "0:"
+  - name: docker-compose-plugin
+    version: 0:2.12.2-3.el8
+  - name: docker-ce
+    version: 3:20.10.21-3.el8
+  - name: containerd.io
+    version: 0:1.6.10-3.1.el8
+docker_packages: 
+  - sudo 
+  - rsync 
+  - openssh-server
+  - openssh-clients 
+  - crontabs.noarch 
+  - ncurses 
+  - net-tools 
+  - "{{ java_jre }}" 
+  - "{{ python_package }}"
+  - systemd.x86_64
+  - procps-ng
+cassandra_basepath: "http://{{ bigdata_utility_host }}/bigdata-locale/apache-cassandra.tar.gz"
+cassandra_data_file_dir: /opt/cassandra/data/data
+cassandra_commitlog_file_dir: /opt/cassandra/data/commitlog
+cassandra_endpoint_snitch: GossipingPropertyFileSnitch
+cluster_name: exampleuser Test Cluster
+dockercontainer:
+  - name: cassandra01
+    basepath: /opt/cas01/opt/cassandra
+    seeds:  172.10.1.101, 172.10.1.102
+    ip: 172.10.1.101
+    training_node: false
+  - name: cassandra02
+    basepath: /opt/cas02/opt/cassandra
+    seeds:  172.10.1.101
+    ip: 172.10.1.102
+    training_node: false
+  - name: cassandra03
+    basepath: /opt/cas03/opt/cassandra
+    ip: 172.10.1.103
+    training_node: true

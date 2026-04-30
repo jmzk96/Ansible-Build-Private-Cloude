@@ -1,0 +1,15 @@
+# inventory for single node setup
+all:
+  vars:
+    kdc_hostname: bigdata1.exampleuser.de
+    kdc_realm: BIGDATA.exampleuser.DE
+    cdh_api_version: v33
+    cdh_api_port: 7180
+    cdh_apiv_prefix: "http://{{ cdh_admin.name }}:{{ cdh_admin.pwd }}@{{ groups['cloudera_manager_node'][0] }}:{{ cdh_api_port }}/api"
+    cdh_api_prefix: "http://{{ cdh_admin.name }}:{{ cdh_admin.pwd }}@{{ groups['cloudera_manager_node'][0] }}:{{ cdh_api_port }}/api/{{ cdh_api_version }}"
+    cdh_urlv_prefix: "http://{{ groups['cloudera_manager_node'][0] }}:{{ cdh_api_port }}/api"
+    cdh_url_prefix: "http://{{ groups['cloudera_manager_node'][0] }}:{{ cdh_api_port }}/api/{{ cdh_api_version }}"
+  children:
+    kdc_node:
+      hosts:
+        bigdata1.exampleuser.de:

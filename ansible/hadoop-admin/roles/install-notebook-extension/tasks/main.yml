@@ -1,0 +1,6 @@
+###
+#
+###
+---
+- name: "Execute the operation {{ operation }} for the package {{ extension }}."
+  shell: "source {{ anaconda_home }}/bin/activate  && (jupyter nbextension {{ operation }} {{ extension }})"

@@ -1,0 +1,43 @@
+---
+- name: copy repo config template for cloudera
+  template:
+    src: "roles/cloudera-manager/templates/repo_config.json"
+    dest: "{{ api_dir }}/repo_config.json"
+    mode: 0644
+
+- name: prepare scm database for cloudera manager
+  shell: "/opt/cloudera/cm/schema/scm_prepare_database.sh mysql scm scm scm"
+  register: prepare_success
+
+- name: scm_prepare_database.sh script response
+  debug:
+    msg: "{{ prepare_success.stdout }}"
+  when: dbstatus.stdout == ""
+
+- name: start cloudera-scm-server @{{ groups['cloudera_manager_node'][0] }}
+  service:
+    name: cloudera-scm-server
+    state: started
+    enabled: yes
+
+- name: wait for cloudera-scm-server to finish startup @{{ groups['cloudera_manager_node'][0] }}
+  wait_for:
+    host: "{{ groups['cloudera_manager_node'][0] }}"
+    port: 7180
+    state: started
+
+- name: slurp repo_config.json file
+  slurp:
+    src: "{{ api_dir }}/repo_config.json"
+  register: repo_config
+
+- name: configure parcel repository @{{ groups['cloudera_manager_node'][0] }}
+  uri:
+    url: "http://{{ groups['cloudera_manager_node'][0] }}:7180/api/v32/cm/config"
+    method: PUT
+    user: admin
+    password: admin
+    body: "{{ repo_config['content'] | b64decode }}"
+    body_format: json
+  register: repo_config_response
+...

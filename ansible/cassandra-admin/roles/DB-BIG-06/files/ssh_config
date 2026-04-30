@@ -1,0 +1,4 @@
+Host *
+  StrictHostKeyChecking no
+  LogLevel QUIET
+  UserKnownHostsFile=/dev/null

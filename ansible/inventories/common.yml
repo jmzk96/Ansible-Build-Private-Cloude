@@ -1,0 +1,41 @@
+# inventory with common variables
+# this contains variables, which are used by single and multi node setup
+# !!! Important: If you change anything in this inventory change it in setup-awx-inventories in the corresponding .json file !!!
+all:
+  vars:
+    api_dir: /cm_api
+    time_zone: Europe/Berlin
+    java_version: "1.8.0"
+    java_dir: /usr/java/
+    java_jre: "java-{{ java_version }}-openjdk.x86_64"
+    java_jdk: "java-{{ java_version }}-openjdk-devel.x86_64"
+    java_home: "/etc/alternatives/java_sdk_{{ java_version }}_openjdk"
+    clustername: cluster-1
+    hive_metastore_password: hive
+    oozie_database_password: oozie
+    scm_database_password: scm
+    amon_database_password: amon
+    rman_database_password: rman
+    hue_database_password: hue
+    sentry_database_password: sentry
+    nav_database_password: nav
+    navms_database_password: navms
+    mysql_jdbc_driver_url: "http://192.168.130.250/mysql-connector/mysql-connector-java-5.1.48.tar.gz"
+    mysql_jdbc_driver_src: /mysql-connector-java-5.1.48/mysql-connector-java-5.1.48.jar
+    mariadb_version: "5.5.68"
+    cloudera_conf_baseurl: "http://192.168.130.250/cloudera-manager/cm{{ cm_major_version }}/{{ cm_full_version }}/redhat7/yum/"
+    cloudera_conf_gpgkey: "{{ cloudera_conf_baseurl }}RPM-GPG-KEY-cloudera"
+    use_local_clock: false
+    proxy_server: 192.168.128.2
+    proxy_port: 3128
+    http_proxy: "http://{{ proxy_server }}:{{ proxy_port }}"
+    https_proxy: "http://{{ proxy_server }}:{{ proxy_port }}"
+    no_proxy: "localhost,127.0.0.1,gitlab.exampleuser.de,{{inventory_hostname}}"
+    anaconda_version: "2020.02"
+    anaconda_setup_file: "Anaconda3-{{ anaconda_version }}-Linux-x86_64.sh"
+    anaconda_home: /opt/bigdata/anaconda3
+    anaconda_conf_dir: /etc/bigdata/anaconda3
+    anaconda_env_name: mllocal
+    bigdata_utility_host: "192.168.130.250"
+    bigdata_base_data_dir: /var/lib/bigdata
+    bigdata_base_log_dir: /var/log/bigdata

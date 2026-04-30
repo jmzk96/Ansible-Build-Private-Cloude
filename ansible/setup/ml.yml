@@ -1,0 +1,8 @@
+#playbook for ML local specific setup
+---
+- name: deploy common roles
+  import_playbook: ../cloudera/common-roles.yml
+
+- name: deploy {{ local }} specific setup
+  import_playbook: ../ml-local/setup-ml.yml
+...

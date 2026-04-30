@@ -1,0 +1,25 @@
+# Ignore temp word files
+**/~$*.docx
+
+# Ignore linux / vi swap files
+*.swp
+
+# Ignore ansible files
+ansible/**/*.retry
+ansible/cloudera/log4j.log
+
+# Ignore custom inventories
+custom_inventories
+
+# Ignore custom cluster.conf
+cluster*
+
+# Ignore log files
+/log/*
+
+# Idea
+.idea
+
+# Ignore config files in the root directory
+/*.conf
+

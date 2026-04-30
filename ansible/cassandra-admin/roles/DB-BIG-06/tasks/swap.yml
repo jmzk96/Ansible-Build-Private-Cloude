@@ -1,0 +1,31 @@
+- name: create swap file
+  command: dd if=/dev/zero of=/swapfile bs=1024 count={{ swap_file_size_mb }}k
+           creates="/swapfile"
+
+- name: change swap file permissions
+  file: path="/swapfile"
+        owner=root
+        group=root
+        mode=0600
+
+- name: check swap file type
+  command: file /swapfile
+  register: swapfile
+  changed_when: false
+
+- name: make swap file
+  command: "mkswap /swapfile"
+  when: swapfile.stdout.find('swap file') == -1
+
+- name: Write swap entry in fstab
+  mount: name=none
+         src=/swapfile
+         fstype=swap
+         opts=sw
+         passno=0
+         dump=0
+         state=present
+
+- name: mount swap
+  command: "swapon /swapfile"
+  when: ansible_swaptotal_mb < 1

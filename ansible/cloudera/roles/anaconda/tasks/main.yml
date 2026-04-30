@@ -1,0 +1,95 @@
+# This role provides the basic setup for users for the big data systsms
+---
+
+- name: Create Anaconda home directory {{ anaconda_home }}
+  file:
+    path: "{{ anaconda_home }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+- name: Create Anaconda config directory {{ anaconda_conf_dir }} exists
+  file:
+    path: "{{ anaconda_conf_dir }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+
+- name: Check if anaconda already exists
+  stat:
+    path: "{{ anaconda_home }}/LICENSE.txt"
+  register: anaconda_exists
+
+- block:
+  - name: Get Anaconda Distribution version {{ anaconda_version }} from {{ bigdata_utility_host }}
+    get_url:
+      url: "http://{{ bigdata_utility_host }}/anaconda/{{ anaconda_setup_file }}"
+      dest: "/tmp/{{ anaconda_setup_file }}"
+      mode: '0440'
+      force: yes
+      timeout: 60
+
+  - name: Install Anaconda to {{ anaconda_home }}
+    shell: "bash /tmp/{{ anaconda_setup_file }} -b -f -p {{ anaconda_home }}"
+
+  - name: Remove file (delete file)
+    file:
+      path: "/tmp/{{ anaconda_setup_file }}"
+      state: absent
+
+  - name: Set permissions for {{ anaconda_home }} correctly
+    file:
+      path: "{{ anaconda_home }}"
+      state: directory
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+      recurse: yes
+  when: anaconda_exists.stat.exists == False
+
+- name: copy anaconda profile to /etc/profile.d/
+  template:
+    src: roles/anaconda/templates/exampleuser-anaconda.sh
+    dest: /etc/profile.d/exampleuser-anaconda.sh
+    mode: 0644
+    owner: root
+    group: root
+
+#Jupyter--------------------------------------------------------------------
+- name: copy jupyter-lab.service to /usr/lib/systemd/system/
+  template:
+    src: roles/anaconda/templates/jupyter-lab.service
+    dest: /usr/lib/systemd/system/jupyter-lab.service
+    mode: 0644
+    owner: root
+    group: root
+
+- name: copy jupyter-lab wrapper script to /usr/lib/systemd/scripts/
+  template:
+    src: roles/anaconda/templates/jupyter-lab-run.sh
+    dest: /usr/lib/systemd/scripts/jupyter-lab-run.sh
+    mode: 0755
+    owner: root
+    group: root
+
+- name: copy jupyter_notebook_config.py to /etc/bigdata/anaconda3/
+  template:
+    src: roles/anaconda/templates/jupyter_notebook_config.py
+    dest: "{{ anaconda_conf_dir }}/jupyter_notebook_config.py"
+    mode: 0755
+    owner: root
+    group: root
+
+- name: enable jupyter-lab service
+  service:
+    name: jupyter-lab
+    enabled: yes
+
+- name: start jupyter-lab server
+  service:
+    name: jupyter-lab
+    state: restarted
+...
+

@@ -1,0 +1,106 @@
+---
+- name: Enable the login for service users
+  hosts: cloudera_manager_node
+  become: yes
+  tasks:
+  - name: Setting the right bash
+    user:
+      name: "{{ item }}"
+      shell: /bin/bash
+    with_items:
+      - hdfs
+      - hive
+      - hbase
+
+- name: Install Anaconda-extensions and configure Anaconda on the host
+  hosts: cloudera_manager_node 
+  become: yes
+  become_user: "{{ ansible_user }}"
+  tasks:
+###
+# TODO: Make the installation task idempotent
+###
+  - name: Extend the .bashrc of the exampleuser user
+    blockinfile:
+      backup: yes
+      path: "/home/{{ ansible_user }}/.bashrc"
+      block: |
+        export PATH=${JAVA_HOME}/bin:${PATH}
+        export HADOOP_CLASSPATH=${JAVA_HOME}/lib/tools.jar
+
+  - name: Install required conda packages
+    include_role:
+      name: install-conda-package
+    vars:
+      conda_package: "{{ item.package }}"
+      channel: "{{ item.channel }}"
+    with_items:
+      - { package: "jupyter_contrib_nbextensions", channel: "conda-forge" }
+      - { package: "jupyter_nbextensions_configurator", channel: "conda-forge" }
+      - { package: "pyarrow", channel: "conda-forge" }
+
+  - name: Install required pip packages
+    pip:
+      name:
+        - spark-testing-base
+        - pytest-spark
+      extra_args: --user
+      state: present
+      executable: "{{ anaconda_home }}/bin/pip"
+
+  - name: Install the required notebook extensions
+    include_role:
+      name: install-notebook-extension
+    vars:
+      operation: "{{ item.operation }}"
+      extension: "{{ item.extension }}"
+    with_items:
+      - { operation: "enable", extension: "exercise2/main" }
+      - { operation: "enable", extension: "exercise/main" }
+      - { operation: "enable", extension: "execute_time/ExecuteTime" }
+      - { operation: "enable", extension: "toc2/main" }
+      - { operation: "enable", extension: "varInspector/main" }
+      - { operation: "enable", extension: "rubberband/main" }
+      - { operation: "enable", extension: "snippets_menu/main" }
+
+  - name: Check if the config file jupyter_notebook_config.py exists
+    stat:
+      path: "/home/{{ ansible_user }}/.jupyter/jupyter_notebook_config.py"
+    register: status
+
+  - name: Create the jupyter_notebook_config.py file
+    shell: "source {{ anaconda_home }}/bin/activate && (jupyter notebook --generate-config)"
+    when: status.stat.exists == False
+
+  - name: Adapt the config file jupyter_notebook_config.py file
+    lineinfile:
+      path: "/home/{{ ansible_user }}/.jupyter/jupyter_notebook_config.py"
+      regexp: "{{ item.old }}"
+      line: "{{ item.new }}"
+      state: present
+    with_items:
+      - {old: "c\\.NotebookApp\\.ip\\ =", new: "c.NotebookApp.ip = '*'"}
+      - {old: "c\\.NotebookApp\\.open_browser\\ =", new: "c.NotebookApp.open_browser = False"}
+      - {old: "c\\.NotebookApp\\.port\\ =", new: "c.NotebookApp.port = 9876"}
+      - {old: "c.NotebookApp.token =", new: "c.NotebookApp.token = ''"}
+
+  - name: Register environment variables for pyspark/py4j
+    blockinfile:
+      backup: yes
+      path: "/home/{{ ansible_user }}/.bash_profile"
+      block: |
+        export PYSPARK_PYTHON={{ anaconda_home }}/bin/python
+        export SPARK_HOME=/opt/cloudera/parcels/CDH/lib/spark
+        export PYLIB=$SPARK_HOME/python/lib
+      
+  - name: Register py4j as Anaconda package
+    shell: "source {{ anaconda_home }}/bin/activate && (conda-develop /opt/cloudera/parcels/CDH/lib/spark/python/lib/py4j-0.10.7-src.zip)"
+    args:
+      executable: /bin/bash
+    
+  - name: Register pyspark as Anaconda package
+    shell: "source {{ anaconda_home }}/bin/activate && (conda-develop /opt/cloudera/parcels/CDH/lib/spark/python/lib/pyspark.zip)"
+    args:
+      executable: /bin/bash
+
+...

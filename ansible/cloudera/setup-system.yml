@@ -1,0 +1,14 @@
+# This top-level playbook will setup the system
+# It has to be executed, before cluster setup
+# After running this playbook, a new login to the system is required!
+# Role for proxy configuration is only executed, if a proxy is required, 
+# which is defined by the variable 'proxy_required'
+---
+- name: execute proxy role
+  hosts: cluster_nodes
+  become: yes
+  roles:
+    - role: proxy
+      when: proxy_required | bool
+    - role: limits
+...

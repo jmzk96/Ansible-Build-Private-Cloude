@@ -1,0 +1,8 @@
+#playbook for spark local specific setup
+---
+- name: execute common roles
+  import_playbook: ../cloudera/common-roles.yml
+
+- name: deploy {{ local }} specific setup
+  import_playbook: ../nosql-local/setup-nosql.yml
+...

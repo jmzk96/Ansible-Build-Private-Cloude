@@ -1,0 +1,34 @@
+- name: get ssh_config file
+  ansible.builtin.copy:
+    src: ssh_config
+    dest: "/home/{{ ansible_user }}/.ssh/config"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: 0400
+
+- name: add all container to /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regex: "{{ item.ip }} {{ item.name }}"
+    line: "{{ item.ip }} {{ item.name }}"
+  with_items:
+    - "{{ dockercontainer }}"
+
+- name: copy private-key to user "{{ ansible_user }}" 
+  ansible.builtin.command: 
+    cmd: "docker cp {{ dockercontainer[0].name }}:/home/cassandra/.ssh/id_rsa /home/{{ ansible_user }}/.ssh/id_rsa"
+
+- name: copy public-key to user "{{ ansible_user }}"
+  ansible.builtin.command:
+    cmd: "docker cp {{ dockercontainer[0].name }}:/home/cassandra/.ssh/id_rsa.pub /home/{{ ansible_user }}/.ssh/id_rsa.pub"
+
+- name: chmod keys 
+  ansible.builtin.file: 
+    path: "{{ item }}"
+    state: file
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '700'
+  loop: 
+    - "/home/{{ ansible_user }}/.ssh/id_rsa"
+    - "/home/{{ ansible_user }}/.ssh/id_rsa.pub"

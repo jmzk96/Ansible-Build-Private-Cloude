@@ -1,0 +1,460 @@
+{
+  "cdhVersion" : "{{ cdh_full_version }}",
+  "displayName" : "{{ clustername }}",
+  "cmVersion" : "{{ cm_full_version }}",
+  "repositories" : [ "http://192.168.130.250/cloudera-repos/cdh{{ cdh_major_version}}/{{ cdh_full_version }}/parcels" ],
+  "products" : [ {
+    "version" : "{{ parcel_filename }}",
+    "product" : "CDH"
+  } ],
+  "services" : [ {
+    "refName" : "zookeeper",
+    "serviceType" : "ZOOKEEPER",
+    "roleConfigGroups" : [ {
+      "refName" : "zookeeper-SERVER-BASE",
+      "roleType" : "SERVER",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "oozie",
+    "serviceType" : "OOZIE",
+    "roleConfigGroups" : [ {
+      "refName" : "oozie-OOZIE_SERVER-BASE",
+      "roleType" : "OOZIE_SERVER",
+      "configs" : [ {
+        "name" : "oozie_database_user",
+        "variable" : "oozie-OOZIE_SERVER-BASE-oozie_database_user"
+      }, {
+        "name" : "oozie_database_host",
+        "variable" : "oozie-OOZIE_SERVER-BASE-oozie_database_host"
+      }, {
+        "name" : "oozie_database_type",
+        "variable" : "oozie-OOZIE_SERVER-BASE-oozie_database_type"
+      }, {
+        "name" : "oozie_database_password",
+        "variable" : "oozie-OOZIE_SERVER-BASE-oozie_database_password"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "kudu",
+    "serviceType" : "KUDU",
+    "roleConfigGroups" : [ {
+      "refName" : "kudu-KUDU_MASTER-BASE",
+      "roleType" : "KUDU_MASTER",
+      "configs" : [ {
+        "name" : "fs_wal_dir",
+        "variable" : "kudu-KUDU_MASTER-BASE-fs_wal_dir"
+      }, {
+        "name" : "fs_data_dirs",
+        "variable" : "kudu-KUDU_MASTER-BASE-fs_data_dirs"
+      } , {
+        "name" : "default_num_replicas",
+        "value" : "1"
+      }, {
+        "name" : "role_config_suppression_default_num_replicas",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "kudu-KUDU_TSERVER-1",
+      "roleType" : "KUDU_TSERVER",
+      "configs" : [ {
+        "name" : "fs_wal_dir",
+        "variable" : "kudu-KUDU_TSERVER-1-fs_wal_dir"
+      }, {
+        "name" : "fs_data_dirs",
+        "variable" : "kudu-KUDU_TSERVER-1-fs_data_dirs"
+      }, {
+        "name" : "role_health_suppression_kudu_kudu_tserver_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_config_suppression_memory_limit_hard_bytes",
+        "value" : "true"
+      } ],
+      "base" : false
+    }, {
+      "refName" : "kudu-KUDU_TSERVER-BASE",
+      "roleType" : "KUDU_TSERVER",
+      "configs" : [ {
+        "name" : "fs_wal_dir",
+        "variable" : "kudu-KUDU_TSERVER-BASE-fs_wal_dir"
+      }, {
+        "name" : "fs_data_dirs",
+        "variable" : "kudu-KUDU_TSERVER-BASE-fs_data_dirs"
+      } , {
+        "name" : "role_health_suppression_kudu_kudu_tserver_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_config_suppression_memory_limit_hard_bytes",
+        "value" : "true"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "impala",
+    "serviceType" : "IMPALA",
+    "roleConfigGroups" : [ {
+      "refName" : "impala-IMPALAD-1",
+      "roleType" : "IMPALAD",
+      "base" : false
+    }, {
+      "refName" : "impala-IMPALAD-BASE",
+      "roleType" : "IMPALAD",
+      "base" : true
+    }, {
+      "refName" : "impala-STATESTORE-BASE",
+      "roleType" : "STATESTORE",
+      "base" : true
+    }, {
+      "refName" : "impala-CATALOGSERVER-BASE",
+      "roleType" : "CATALOGSERVER",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "tez",
+    "serviceType" : "TEZ",
+    "roleConfigGroups" : [ {
+      "refName" : "tez-GATEWAY-BASE",
+      "roleType" : "GATEWAY",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "hive_on_tez",
+    "serviceType" : "HIVE_ON_TEZ",
+    "roleConfigGroups" : [ {
+      "refName" : "hive_on_tez-HIVESERVER2-BASE",
+      "roleType" : "HIVESERVER2",
+      "base" : true
+    } ]
+    }, {
+      "refName" : "ozone",
+      "serviceType" : "OZONE",
+      "serviceConfigs" : [ {
+        "name" : "ozone.service.id",
+        "value" : "ozone1"
+      } ],
+      "roleConfigGroups" : [ {
+        "refName" : "ozone-GATEWAY-BASE",
+        "roleType" : "GATEWAY",
+        "base" : true
+      }, {
+        "refName" : "ozone-OZONE_RECON-BASE",
+        "roleType" : "OZONE_RECON",
+        "base" : true
+      }, {
+        "refName" : "ozone-OZONE_MANAGER-1",
+        "roleType" : "OZONE_MANAGER",
+        "configs" : [ {
+          "name" : "om_max_heap_size",
+          "value" : "2048"
+        } ],
+        "base" : false
+      }, {
+        "refName" : "ozone-STORAGE_CONTAINER_MANAGER-BASE",
+        "roleType" : "STORAGE_CONTAINER_MANAGER",
+        "configs" : [ {
+          "name" : "scm_max_heap_size",
+          "value" : "2048"
+        } ],
+        "base" : true
+      }, {
+        "refName" : "ozone-OZONE_DATANODE-BASE",
+        "roleType" : "OZONE_DATANODE",
+        "base" : true
+      }, {
+        "refName" : "ozone-S3_GATEWAY-BASE",
+        "roleType" : "S3_GATEWAY",
+        "base" : true
+      }, {
+        "refName" : "ozone-OZONE_MANAGER-BASE",
+        "roleType" : "OZONE_MANAGER",
+        "configs" : [ {
+          "name" : "om_max_heap_size",
+          "value" : "2048"
+        } ],
+        "base" : true
+      }, {
+        "refName" : "ozone-OZONE_DATANODE-1",
+        "roleType" : "OZONE_DATANODE",
+        "base" : false
+      } ]
+    }, {
+    "refName" : "queuemanager",
+    "serviceType" : "QUEUEMANAGER",
+    "roleConfigGroups" : [ {
+      "refName" : "queuemanager-QUEUEMANAGER_WEBAPP-BASE",
+      "roleType" : "QUEUEMANAGER_WEBAPP",
+      "base" : true
+    }, {
+      "refName" : "queuemanager-QUEUEMANAGER_STORE-BASE",
+      "roleType" : "QUEUEMANAGER_STORE",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "kafka",
+    "serviceType" : "KAFKA",
+    "roleConfigGroups" : [ {
+      "refName" : "kafka-GATEWAY-BASE",
+      "roleType" : "GATEWAY",
+      "base" : true
+    }, {
+      "refName" : "kafka-KAFKA_BROKER-BASE",
+      "roleType" : "KAFKA_BROKER",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "solr",
+    "serviceType" : "SOLR",
+    "roleConfigGroups" : [ {
+      "refName" : "solr-SOLR_SERVER-BASE",
+      "roleType" : "SOLR_SERVER",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "spark_on_yarn",
+    "serviceType" : "SPARK_ON_YARN",
+    "roleConfigGroups" : [ {
+      "refName" : "spark_on_yarn-SPARK_YARN_HISTORY_SERVER-BASE",
+      "roleType" : "SPARK_YARN_HISTORY_SERVER",
+      "base" : true
+    }, {
+      "refName" : "spark_on_yarn-GATEWAY-BASE",
+      "roleType" : "GATEWAY",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "hdfs",
+    "serviceType" : "HDFS",
+    "roleConfigGroups" : [ {
+      "refName" : "hdfs-NAMENODE-BASE",
+      "roleType" : "NAMENODE",
+      "configs" : [ {
+        "name" : "role_config_suppression_namenode_java_heapsize_minimum_validator",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_name_node_data_directories_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_name_node_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_name_node_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "erasure_coding_default_policy",
+        "value" : " "
+      } ],
+      "base" : true
+    }, {
+      "refName" : "hdfs-SECONDARYNAMENODE-BASE",
+      "roleType" : "SECONDARYNAMENODE",
+      "configs" : [ {
+        "name" : "role_health_suppression_secondary_name_node_checkpoint_directories_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_secondary_name_node_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_secondary_name_node_log_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "hdfs-DATANODE-BASE",
+      "roleType" : "DATANODE",
+      "configs" : [ {
+        "name" : "role_health_suppression_data_node_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_datanode_data_directories_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_data_node_heap_dump_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "hdfs-BALANCER-BASE",
+      "roleType" : "BALANCER",
+      "base" : true
+    }, {
+      "refName" : "hdfs-DATANODE-1",
+      "roleType" : "DATANODE",
+      "base" : false
+    } ]
+  }, {
+    "refName" : "yarn",
+    "serviceType" : "YARN",
+    "roleConfigGroups" : [ {
+      "refName" : "yarn-NODEMANAGER-BASE",
+      "roleType" : "NODEMANAGER",
+      "base" : true
+    }, {
+      "refName" : "yarn-NODEMANAGER-1",
+      "roleType" : "NODEMANAGER",
+      "base" : false
+    }, {
+      "refName" : "yarn-JOBHISTORY-BASE",
+      "roleType" : "JOBHISTORY",
+      "base" : true
+    }, {
+      "refName" : "yarn-RESOURCEMANAGER-BASE",
+      "roleType" : "RESOURCEMANAGER",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "hbase",
+    "serviceType" : "HBASE",
+    "roleConfigGroups" : [ {
+      "refName" : "hbase-REGIONSERVER-BASE",
+      "roleType" : "REGIONSERVER",
+      "base" : true
+    }, {
+      "refName" : "hbase-MASTER-BASE",
+      "roleType" : "MASTER",
+      "base" : true
+    }, {
+      "refName" : "hbase-REGIONSERVER-1",
+      "roleType" : "REGIONSERVER",
+      "base" : false
+    } ]
+  }, {
+    "refName" : "hive",
+    "serviceType" : "HIVE",
+    "serviceConfigs" : [ {
+      "name" : "hive_metastore_database_password",
+      "variable" : "hive-hive_metastore_database_password"
+    }, {
+      "name" : "hive_metastore_database_host",
+      "variable" : "hive-hive_metastore_database_host"
+    } ],
+    "roleConfigGroups" : [ {
+      "refName" : "hive-GATEWAY-BASE",
+      "roleType" : "GATEWAY",
+      "base" : true
+    }, {
+      "refName" : "hive-HIVEMETASTORE-BASE",
+      "roleType" : "HIVEMETASTORE",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "phoenix",
+    "serviceType" : "PHOENIX",
+    "serviceConfigs" : [ {
+      "name" : "hbase_service",
+      "ref" : "hbase"
+    }, {
+      "name" : "zookeeper_service",
+      "ref" : "zookeeper"
+    }, {
+      "name" : "hdfs_service",
+      "ref" : "hdfs"
+    } ],
+    "roleConfigGroups" : [ {
+      "refName" : "phoenix-PHOENIX_QUERY_SERVER-BASE",
+      "roleType" : "PHOENIX_QUERY_SERVER",
+      "base" : true
+    } ]
+  } ],
+  "hostTemplates" : [ {
+    "refName" : "HostTemplate-0-Master1.novalocal",
+    "cardinality" : 1,
+    "roleConfigGroupsRefNames" : [ "hbase-MASTER-BASE", "hdfs-BALANCER-BASE", "hdfs-NAMENODE-BASE", "hive-GATEWAY-BASE", "hive-HIVEMETASTORE-BASE", "hive_on_tez-HIVESERVER2-BASE", "impala-CATALOGSERVER-BASE", "impala-STATESTORE-BASE", "kafka-GATEWAY-BASE", "kudu-KUDU_MASTER-BASE", "ozone-GATEWAY-BASE", "ozone-STORAGE_CONTAINER_MANAGER-BASE", "oozie-OOZIE_SERVER-BASE", "phoenix-PHOENIX_QUERY_SERVER-BASE", "queuemanager-QUEUEMANAGER_STORE-BASE", "queuemanager-QUEUEMANAGER_WEBAPP-BASE", "spark_on_yarn-GATEWAY-BASE", "spark_on_yarn-SPARK_YARN_HISTORY_SERVER-BASE", "tez-GATEWAY-BASE", "yarn-JOBHISTORY-BASE", "yarn-RESOURCEMANAGER-BASE", "zookeeper-SERVER-BASE" ]
+  }, {
+    "refName" : "HostTemplate-1-Master2.novalocal",
+    "cardinality" : 1,
+    "roleConfigGroupsRefNames" : [ "hbase-MASTER-BASE", "hdfs-SECONDARYNAMENODE-BASE", "hive-GATEWAY-BASE", "kafka-GATEWAY-BASE", "ozone-GATEWAY-BASE", "spark_on_yarn-GATEWAY-BASE", "tez-GATEWAY-BASE", "zookeeper-SERVER-BASE" ]
+  }, {
+    "refName" : "HostTemplate-2-DN-Zkeeper-Solr.novalocal",
+    "cardinality" : 1,
+    "roleConfigGroupsRefNames" : [ "hbase-REGIONSERVER-1", "hdfs-DATANODE-1", "hive-GATEWAY-BASE", "impala-IMPALAD-1", "kafka-GATEWAY-BASE", "kafka-KAFKA_BROKER-BASE", "kudu-KUDU_TSERVER-1", "ozone-GATEWAY-BASE", "ozone-OZONE_DATANODE-1", "ozone-OZONE_MANAGER-1", "ozone-OZONE_RECON-BASE", "ozone-S3_GATEWAY-BASE", "solr-SOLR_SERVER-BASE", "spark_on_yarn-GATEWAY-BASE", "tez-GATEWAY-BASE", "yarn-NODEMANAGER-1", "zookeeper-SERVER-BASE" ]
+  }, {
+    "refName" : "HostTemplate-3-DN.novalocal",
+    "cardinality" : 2,
+    "roleConfigGroupsRefNames" : [ "hbase-REGIONSERVER-BASE", "hdfs-DATANODE-BASE", "hive-GATEWAY-BASE", "impala-IMPALAD-BASE", "kafka-GATEWAY-BASE", "kafka-KAFKA_BROKER-BASE", "kudu-KUDU_TSERVER-BASE", "ozone-GATEWAY-BASE", "ozone-OZONE_DATANODE-BASE", "ozone-OZONE_MANAGER-BASE", "spark_on_yarn-GATEWAY-BASE", "tez-GATEWAY-BASE", "yarn-NODEMANAGER-BASE" ]
+  } ],
+  "instantiator" : {
+    "clusterName" : "{{clustername}}",
+    "hosts" : [ {
+      "hostName" : "{{groups['cloudera_manager_node'][0]}}",
+      "hostTemplateRefName" : "HostTemplate-0-Master1.novalocal"
+    },
+    {
+      "hostName" : "{{cloudera_node_sorted[0]}}",
+      "hostTemplateRefName" : "HostTemplate-1-Master2.novalocal"
+    },
+    {
+      "hostName" : "{{cloudera_node_sorted[1]}}",
+      "hostTemplateRefName" : "HostTemplate-2-DN-Zkeeper-Solr.novalocal"
+    },
+    {
+      "hostName" : "{{cloudera_node_sorted[2]}}",
+      "hostTemplateRefName" : "HostTemplate-3-DN.novalocal"
+    },
+    {
+      "hostName" : "{{cloudera_node_sorted[3]}}",
+      "hostTemplateRefName" : "HostTemplate-3-DN.novalocal"
+    } ],
+    "variables" : [ {
+      "name" : "hive-hive_metastore_database_host",
+      "value" : "{{ groups['cloudera_manager_node'][0] }}"
+    }, {
+      "name" : "hive-hive_metastore_database_password",
+      "value" : "{{ hive_metastore_password }}"
+    }, {
+      "name" : "kudu-KUDU_MASTER-BASE-fs_data_dirs",
+      "value" : "/var/bigdata/kudu-master/data"
+    }, {
+      "name" : "kudu-KUDU_MASTER-BASE-fs_wal_dir",
+      "value" : "/var/bigdata/kudu-master/wal"
+    }, {
+      "name" : "kudu-KUDU_TSERVER-1-fs_data_dirs",
+      "value" : "/var/bigdata/kudu-tablet/data"
+    }, {
+      "name" : "kudu-KUDU_TSERVER-1-fs_wal_dir",
+      "value" : "/var/bigdata/kudu-tablet/wal"
+    }, {
+      "name" : "kudu-KUDU_TSERVER-BASE-fs_data_dirs",
+      "value" : "/var/bigdata/kudu-tablet/data"
+    }, {
+      "name" : "kudu-KUDU_TSERVER-BASE-fs_wal_dir",
+      "value" : "/var/bigdata/kudu-tablet/wal"
+    }, {
+      "name" : "oozie-OOZIE_SERVER-BASE-oozie_database_host",
+      "value" : "{{ groups['cloudera_manager_node'][0] }}"
+    }, {
+      "name" : "oozie-OOZIE_SERVER-BASE-oozie_database_password",
+      "value" : "{{ oozie_database_password }}"
+    }, {
+      "name" : "oozie-OOZIE_SERVER-BASE-oozie_database_type",
+      "value" : "mysql"
+    }, {
+      "name" : "oozie-OOZIE_SERVER-BASE-oozie_database_user",
+      "value" : "oozie"
+    } ],
+    "roleConfigGroups" : [ {
+      "rcgRefName" : "kudu-KUDU_TSERVER-1",
+      "name" : ""
+    }, {
+      "rcgRefName" : "impala-IMPALAD-1",
+      "name" : ""
+    }, {
+      "rcgRefName" : "ozone-OZONE_MANAGER-1",
+      "name" : ""
+    }, {
+      "rcgRefName" : "ozone-OZONE_DATANODE-1",
+      "name" : ""
+    }, {
+      "rcgRefName" : "hdfs-DATANODE-1",
+      "name" : ""
+    }, {
+      "rcgRefName" : "yarn-NODEMANAGER-1",
+      "name" : ""
+    }, {
+      "rcgRefName" : "hbase-REGIONSERVER-1",
+      "name" : ""
+    } ],
+    "lenient" : false
+  }
+}

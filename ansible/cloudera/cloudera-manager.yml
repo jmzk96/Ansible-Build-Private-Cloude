@@ -1,0 +1,36 @@
+# PROVIDES STAGE 2 SETUP FOR CLOUDERA CLUSTER DEPLOYMENT
+# This top-level playbook imports the common-roles playbook and
+# installs cloudera-manager-server, agent and mariadb.
+# Also starts and configures Cloudera Manager.
+# Clouder Manager is available after execution of this playbook.
+---
+- name: execute common roles
+  import_playbook: common-roles.yml
+
+- name: install cloudera-manager-server on cloudera manager node
+  hosts: cloudera_manager_node
+  become: yes
+  tasks:
+  - name: install cloudera-manager-server
+    yum:
+      name: cloudera-manager-server
+      state: present
+  - name: create /api directory for json templates used for cloudera api calls
+    file:
+      path: "{{ api_dir }}"
+      state: directory
+      mode: 0755
+
+
+- name: install and configure cloudera-manager-agent on cluster nodes
+  hosts: cluster_nodes
+  become: yes
+  roles:
+    - cloudera-agent
+
+- name: execute cloudera-manager role
+  hosts: cloudera_manager_node
+  become: yes
+  roles:
+    - cloudera-manager
+...

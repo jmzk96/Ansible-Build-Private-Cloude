@@ -1,0 +1,29 @@
+---
+- name: install cloudera-manager-agent on cluster nodes
+  yum:
+    name: cloudera-manager-agent, cloudera-manager-daemons
+    state: present
+
+- name: stop cloudera agent
+  service:
+    name: cloudera-scm-agent
+    state: stopped
+
+- name: copy cloudera agent config template
+  template:
+    src: roles/cloudera-agent/templates/config.ini
+    dest: /etc/cloudera-scm-agent/config.ini
+    mode: 0644
+
+- name: start cloudera agent
+  service:
+    name: cloudera-scm-agent
+    state: started
+
+- name: wait for cloudera agent to become available
+  wait_for:
+    port: 9000
+    host: "{{ ansible_host }}"
+    state: started
+    delay: 10
+...

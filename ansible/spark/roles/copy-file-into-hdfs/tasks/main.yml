@@ -1,0 +1,21 @@
+---
+- name: "Check if the HDFS file {{ remote_file }} already exists"
+  shell: "hdfs dfs -ls {{ remote_file }}"
+  args:
+    executable: /bin/bash
+  register: status
+  failed_when: False
+
+- name: "Delete the HDFS file {{ remote_file }}"
+  shell: "hdfs dfs -rm {{ remote_file }}"
+  args:
+    executable: /bin/bash
+  when: status.rc==0 and overwrite|bool
+
+- name: "Copy the local file {{ local_file}} to the HDFS as {{ remote_file }}"
+  shell: "hdfs dfs -put {{ local_file }} {{ remote_file }}"
+  args:
+    executable: /bin/bash
+  when: status.rc!=0 or overwrite|bool
+
+...

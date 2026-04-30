@@ -1,0 +1,7 @@
+{
+     "items" : [ {
+       "name" : "REMOTE_PARCEL_REPO_URLS",
+       "value" : "http://{{bigdata_utility_host}}/cloudera-repos/cdh{{ cdh_major_version }}/{{ cdh_full_version }}/parcels",
+       "sensitive" : false
+     } ]
+   }

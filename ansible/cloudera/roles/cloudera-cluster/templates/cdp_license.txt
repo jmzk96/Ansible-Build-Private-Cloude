@@ -1,0 +1,18 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+{
+  "deactivationDate" : "2024-04-18",
+  "features" : [ ],
+  "name" : "<Insert Name>",
+  "uuid" : "a0e95694-2dc5-414c-a391-c2f569884932",
+  "version" : 1,
+  "startDate" : "2023-04-18",
+  "expirationDate" : "2024-04-18"
+}
+-----BEGIN PGP SIGNATURE-----
+Version: BCPG v1.46
+
+<insert PGP Signature>
+-----END PGP SIGNATURE-----
+

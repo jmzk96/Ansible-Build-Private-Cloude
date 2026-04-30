@@ -1,0 +1,467 @@
+{
+  "cdhVersion" : "{{ cdh_full_version }}",
+  "displayName" : "{{ clustername }}",
+  "cmVersion" : "{{ cm_full_version }}",
+  "repositories" : [ "http://192.168.130.250/cloudera-repos/cdh{{ cdh_major_version }}/{{ cdh_full_version }}/parcels" ],
+  "products" : [ {
+    "version" : "{{ parcel_filename }}",
+    "product" : "CDH"
+  } ],
+  "services" : [ {
+    "refName" : "hive",
+    "serviceType" : "HIVE",
+    "serviceConfigs" : [ {
+      "name" : "hive_metastore_database_password",
+      "variable" : "hive-hive_metastore_database_password"
+    }, {
+      "name" : "hive_metastore_database_host",
+      "variable" : "hive-hive_metastore_database_host"
+    } ],
+    "roleConfigGroups" : [ {
+      "refName" : "hive-GATEWAY-BASE",
+      "roleType" : "GATEWAY",
+      "base" : true
+    }, {
+      "refName" : "hive-HIVESERVER2-BASE",
+      "roleType" : "HIVESERVER2",
+      "configs" : [ {
+        "name" : "role_health_suppression_hiveserver2_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_hiveserver2_heap_dump_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "hive-HIVEMETASTORE-BASE",
+      "roleType" : "HIVEMETASTORE",
+      "configs" : [ {
+        "name" : "role_health_suppression_hivemetastore_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_hivemetastore_log_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "sqoop_client",
+    "serviceType" : "SQOOP_CLIENT",
+    "roleConfigGroups" : [ {
+      "refName" : "sqoop_client-GATEWAY-BASE",
+      "roleType" : "GATEWAY",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "spark_on_yarn",
+    "serviceType" : "SPARK_ON_YARN",
+    "roleConfigGroups" : [ {
+      "refName" : "spark_on_yarn-SPARK_YARN_HISTORY_SERVER-BASE",
+      "roleType" : "SPARK_YARN_HISTORY_SERVER",
+      "configs" : [ {
+        "name" : "role_health_suppression_spark_on_yarn_spark_yarn_history_server_log_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "spark_on_yarn-GATEWAY-BASE",
+      "roleType" : "GATEWAY",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "zookeeper",
+    "serviceType" : "ZOOKEEPER",
+    "serviceConfigs" : [ {
+      "name" : "service_config_suppression_server_count_validator",
+      "value" : "true"
+    } ],
+    "roleConfigGroups" : [ {
+      "refName" : "zookeeper-SERVER-BASE",
+      "roleType" : "SERVER",
+      "configs" : [ {
+        "name" : "role_health_suppression_zookeeper_server_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_zookeeper_server_data_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_zookeeper_server_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_zookeeper_server_data_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "solr",
+    "serviceType" : "SOLR",
+    "serviceConfigs" : [ {
+      "name" : "hdfs_service",
+      "ref" : "hdfs"
+    }, {
+      "name" : "zookeeper_service",
+      "ref" : "zookeeper"
+    } ],
+    "roleConfigGroups" : [ {
+      "refName" : "solr-SOLR_SERVER-BASE",
+      "roleType" : "SOLR_SERVER",
+      "configs" : [ {
+        "name" : "role_health_suppression_solr_server_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_solr_server_heap_dump_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "kafka",
+    "serviceType" : "KAFKA",
+    "serviceConfigs" : [ {
+      "name" : "zookeeper_service",
+      "ref" : "zookeeper"
+    }, {
+      "name" : "zookeeper.chroot",
+      "value" : "/kafka"
+    }, {
+      "name" : "offsets.topic.replication.factor",
+      "value" : "1"
+    }, {
+      "name" : "service_config_suppression_offsets.topic.replication.factor",
+      "value" : "true"
+    } ],
+    "roleConfigGroups" : [ {
+      "refName" : "kafka-GATEWAY-BASE",
+      "roleType" : "GATEWAY",
+      "base" : true
+    }, {
+      "refName" : "kafka-KAFKA_BROKER-BASE",
+      "roleType" : "KAFKA_BROKER",
+      "base" : true
+    } ]
+  }, {
+    "refName" : "kudu",
+    "serviceType" : "KUDU",
+    "roleConfigGroups" : [ {
+      "refName" : "kudu-KUDU_MASTER-BASE",
+      "roleType" : "KUDU_MASTER",
+      "configs" : [ {
+        "name" : "role_health_suppression_kudu_kudu_master_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "fs_wal_dir",
+        "variable" : "kudu-KUDU_MASTER-BASE-fs_wal_dir"
+      }, {
+        "name" : "default_num_replicas",
+        "value" : "1"
+      }, {
+        "name" : "fs_data_dirs",
+        "variable" : "kudu-KUDU_MASTER-BASE-fs_data_dirs"
+      }, {
+        "name" : "role_config_suppression_default_num_replicas",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "kudu-KUDU_TSERVER-BASE",
+      "roleType" : "KUDU_TSERVER",
+      "configs" : [ {
+        "name" : "fs_wal_dir",
+        "variable" : "kudu-KUDU_TSERVER-BASE-fs_wal_dir"
+      }, {
+        "name" : "role_health_suppression_kudu_kudu_tserver_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_config_suppression_memory_limit_hard_bytes",
+        "value" : "true"
+      }, {
+        "name" : "fs_data_dirs",
+        "variable" : "kudu-KUDU_TSERVER-BASE-fs_data_dirs"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "hdfs",
+    "serviceType" : "HDFS",
+    "serviceConfigs" : [ {
+      "name" : "dfs_replication",
+      "value" : "1"
+    }, {
+      "name" : "service_config_suppression_datanode_count_validator",
+      "value" : "true"
+    }, {
+      "name" : "service_health_suppression_hdfs_under_replicated_blocks",
+      "value" : "true"
+    }, {
+      "name" : "dfs_block_size",
+      "value" : "67108864"
+    }, {
+      "name" : "service_health_suppression_hdfs_free_space_remaining",
+      "value" : "true"
+    } ],
+    "roleConfigGroups" : [ {
+      "refName" : "hdfs-NAMENODE-BASE",
+      "roleType" : "NAMENODE",
+      "configs" : [ {
+        "name" : "role_config_suppression_namenode_java_heapsize_minimum_validator",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_name_node_data_directories_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_name_node_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "namenode_bind_wildcard",
+        "value" : "true"
+      }, {
+        "name" : "erasure_coding_default_policy",
+        "value" : " "
+      }, {
+        "name" : "namenode_java_heapsize",
+        "value" : "268435456"
+      }, {
+        "name" : "role_health_suppression_name_node_log_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "hdfs-SECONDARYNAMENODE-BASE",
+      "roleType" : "SECONDARYNAMENODE",
+      "configs" : [ {
+        "name" : "role_health_suppression_secondary_name_node_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "secondary_namenode_bind_wildcard",
+        "value" : "true"
+      }, {
+        "name" : "secondary_namenode_java_heapsize",
+        "value" : "268435456"
+      }, {
+        "name" : "role_health_suppression_secondary_name_node_checkpoint_directories_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_secondary_name_node_heap_dump_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "hdfs-DATANODE-BASE",
+      "roleType" : "DATANODE",
+      "configs" : [ {
+        "name" : "role_health_suppression_data_node_free_space_remaining",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_data_node_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "dfs_datanode_bind_wildcard",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_datanode_data_directories_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_data_node_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "datanode_java_heapsize",
+        "value" : "268435456"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "hdfs-BALANCER-BASE",
+      "roleType" : "BALANCER",
+      "configs" : [ {
+        "name" : "balancer_java_heapsize",
+        "value" : "268435456"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "impala",
+    "serviceType" : "IMPALA",
+    "serviceConfigs" : [ {
+      "name" : "kudu_service",
+      "ref" : "kudu"
+    }, {
+      "name" : "hdfs_service",
+      "ref" : "hdfs"
+    }, {
+      "name" : "hive_service",
+      "ref" : "hive"
+    }, {
+      "name" : "hbase_service",
+      "ref" : "hbase"
+    } ],
+    "roleConfigGroups" : [ {
+      "refName" : "impala-IMPALAD-BASE",
+      "roleType" : "IMPALAD",
+      "configs" : [ {
+        "name" : "role_health_suppression_impalad_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_impalad_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_impalad_scratch_directories_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "impala-STATESTORE-BASE",
+      "roleType" : "STATESTORE",
+      "configs" : [ {
+        "name" : "role_health_suppression_statestore_log_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "impala-CATALOGSERVER-BASE",
+      "roleType" : "CATALOGSERVER",
+      "configs" : [ {
+        "name" : "role_health_suppression_catalogserver_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_catalogserver_heap_dump_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "yarn",
+    "serviceType" : "YARN",
+    "roleConfigGroups" : [ {
+      "refName" : "yarn-RESOURCEMANAGER-BASE",
+      "roleType" : "RESOURCEMANAGER",
+      "configs" : [ {
+        "name" : "yarn_scheduler_minimum_allocation_mb",
+        "value" : "128"
+      }, {
+        "name" : "role_health_suppression_resource_manager_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "yarn_rm_bind_wildcard",
+        "value" : "true"
+      }, {
+        "name" : "yarn_scheduler_increment_allocation_mb",
+        "value" : "128"
+      }, {
+        "name" : "yarn_scheduler_maximum_allocation_mb",
+        "value" : "8192"
+      }, {
+        "name" : "role_health_suppression_resource_manager_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "resource_manager_java_heapsize",
+        "value" : "52428800"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "yarn-NODEMANAGER-BASE",
+      "roleType" : "NODEMANAGER",
+      "configs" : [ {
+        "name" : "role_health_suppression_nodemanager_recovery_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_node_manager_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_node_manager_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_nodemanager_local_data_directories_free_space",
+        "value" : "true"
+      }, {
+        "name" : "yarn_nodemanager_resource_memory_mb",
+        "value" : "8192"
+      }, {
+        "name" : "role_health_suppression_nodemanager_log_directories_free_space",
+        "value" : "true"
+      }, {
+        "name" : "yarn_nodemanager_resource_cpu_vcores",
+        "value" : "8"
+      }, {
+        "name" : "node_manager_java_heapsize",
+        "value" : "52428800"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "yarn-JOBHISTORY-BASE",
+      "roleType" : "JOBHISTORY",
+      "configs" : [ {
+        "name" : "role_health_suppression_jobhistory_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "mr2_jobhistory_java_heapsize",
+        "value" : "52428800"
+      }, {
+        "name" : "yarn_jobhistory_bind_wildcard",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_jobhistory_heap_dump_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    } ]
+  }, {
+    "refName" : "hbase",
+    "serviceType" : "HBASE",
+    "roleConfigGroups" : [ {
+      "refName" : "hbase-REGIONSERVER-BASE",
+      "roleType" : "REGIONSERVER",
+      "configs" : [ {
+        "name" : "role_health_suppression_region_server_log_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_region_server_heap_dump_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    }, {
+      "refName" : "hbase-MASTER-BASE",
+      "roleType" : "MASTER",
+      "configs" : [ {
+        "name" : "role_health_suppression_master_heap_dump_directory_free_space",
+        "value" : "true"
+      }, {
+        "name" : "role_health_suppression_master_log_directory_free_space",
+        "value" : "true"
+      } ],
+      "base" : true
+    } ]
+  } ],
+  "hostTemplates" : [ {
+    "refName" : "HostTemplate-1",
+    "cardinality" : 1,
+    "roleConfigGroupsRefNames" : [ "hbase-MASTER-BASE", "hbase-REGIONSERVER-BASE", "hdfs-BALANCER-BASE", "hdfs-DATANODE-BASE", "hdfs-NAMENODE-BASE", "hdfs-SECONDARYNAMENODE-BASE", "hive-GATEWAY-BASE", "hive-HIVEMETASTORE-BASE", "hive-HIVESERVER2-BASE", "impala-CATALOGSERVER-BASE", "impala-IMPALAD-BASE", "impala-STATESTORE-BASE", "kafka-GATEWAY-BASE", "kafka-KAFKA_BROKER-BASE", "kudu-KUDU_MASTER-BASE", "kudu-KUDU_TSERVER-BASE", "solr-SOLR_SERVER-BASE", "spark_on_yarn-GATEWAY-BASE", "spark_on_yarn-SPARK_YARN_HISTORY_SERVER-BASE", "sqoop_client-GATEWAY-BASE", "yarn-JOBHISTORY-BASE", "yarn-NODEMANAGER-BASE", "yarn-RESOURCEMANAGER-BASE", "zookeeper-SERVER-BASE" ]
+  } ],
+  "instantiator" : {
+    "clusterName" : "{{clustername}}",
+    "hosts" : [ {
+      "hostName" : "{{groups['cloudera_manager_node'][0]}}",
+      "hostTemplateRefName" : "HostTemplate-1"
+    } ],
+    "variables" : [ {
+      "name" : "hive-hive_metastore_database_host",
+      "value" : "{{groups['cloudera_manager_node'][0]}}"
+    }, {
+      "name" : "hive-hive_metastore_database_password",
+      "value" : "{{hive_metastore_password}}"
+    }, {
+      "name" : "kudu-KUDU_MASTER-BASE-fs_data_dirs",
+      "value" : "/var/bigdata/kudu-master/data"
+    }, {
+      "name" : "kudu-KUDU_MASTER-BASE-fs_wal_dir",
+      "value" : "/var/bigdata/kudu-master/wal"
+    }, {
+      "name" : "kudu-KUDU_TSERVER-BASE-fs_data_dirs",
+      "value" : "/var/bigdata/kudu-tablet/data"
+    }, {
+      "name" : "kudu-KUDU_TSERVER-BASE-fs_wal_dir",
+      "value" : "/var/bigdata/kudu-tablet/wal"
+    } ],
+    "keepHostTemplates" : false
+  }
+}
+

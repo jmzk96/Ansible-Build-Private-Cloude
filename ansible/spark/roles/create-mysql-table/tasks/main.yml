@@ -1,0 +1,14 @@
+---
+- name: "Check if the table {{ table }} exists in the database {{ db }}"
+  shell: "mysql -u root -proot -D {{ db }} -e \"describe {{ table }};\""
+  args:
+    executable: /bin/bash
+  register: status
+  failed_when: status.rc>1
+
+- name: "Create the table {{ table }} in the database {{ db }}"
+  shell: "mysql -u root -proot -D {{ db }} -e \"{{ ddl }}\""
+  args:
+    executable: /bin/bash
+  when: status.rc==1
+...

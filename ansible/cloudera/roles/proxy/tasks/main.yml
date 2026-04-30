@@ -1,0 +1,34 @@
+#This role is responsible for setting up the system proxy
+---
+
+- name: set proxy config for otc
+  blockinfile:
+    dest: /etc/profile.d/proxy.sh
+    state: present
+    create: yes
+    mode: 0755
+    insertafter: EOF
+    block: |
+      export https_proxy={{ https_proxy }}
+      export http_proxy={{ http_proxy }}
+      export ftp_proxy={{ http_proxy }}
+      export no_proxy={{ no_proxy }}
+      export HTTPS_PROXY=$https_proxy
+      export HTTP_PROXY=$http_proxy
+      export FTP_PROXY=$ftp_proxy
+      export NO_PROXY=$no_proxy
+
+- name: set proxy config for yum
+  lineinfile:
+    dest: /etc/yum.conf
+    state: present
+    insertafter: EOF
+    line: proxy={{ http_proxy }}
+
+- name: set proxy config for sudo
+  lineinfile:
+    dest: /etc/sudoers
+    state: present
+    insertafter: "^Defaults.*env_keep.*=.*"
+    line: 'Defaults    env_keep += "http_proxy https_proxy ftp_proxy no_proxy"'
+...

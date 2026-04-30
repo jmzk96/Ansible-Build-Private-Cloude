@@ -1,0 +1,25 @@
+
+## Whether to open in a browser after starting. The specific browser used is
+#  platform dependent and determined by the python standard library `webbrowser`
+#  module, unless it is overridden using the --browser (NotebookApp.browser)
+#  configuration option.
+c.NotebookApp.open_browser = False
+
+## The directory to use for notebooks and kernels.
+c.NotebookApp.notebook_dir = '/home/{{ ansible_user }}'
+
+## The IP address the notebook server will listen on.
+c.NotebookApp.ip = '0.0.0.0'
+
+## The port the notebook server will listen on.
+c.NotebookApp.port = 8888
+
+## Hashed password to use for web authentication.
+#··
+#  To generate, type in a python/IPython shell:
+#··
+#    from notebook.auth import passwd; passwd()
+#··
+#  The string should be of the form type:salt:hashed-password.
+c.NotebookApp.password = u'sha1:dd6d3b9427bb:e60d4e98a709ea0d5629b0e1cda23a2f1fbcda38'
+

@@ -1,0 +1,15 @@
+---
+- name: test training project {{ archiveName }}
+  shell: "bin/test.sh > /tmp/hadoop-grundlagen-local-test.log 2>&1"
+  args:
+    chdir: "/home/{{ ansible_user }}/{{ archiveName }}"
+  become: yes
+  become_user: "{{ ansible_user }}"
+  register: test_results
+  failed_when: test_results.rc != 0
+
+- name: output test results
+  debug:
+    msg: "{{ test_results }}"
+...
+
